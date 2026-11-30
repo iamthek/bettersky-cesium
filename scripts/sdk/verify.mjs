@@ -5,6 +5,7 @@ import { cp, lstat, mkdir, mkdtemp, readFile, readdir, realpath, rm, stat, write
 import { basename, dirname, extname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { tmpdir } from "node:os";
 import { createRequire } from "node:module";
+import { fileURLToPath } from "node:url";
 import { inspectTarball, officialRegistry, readAssetManifest, readJson, repoRoot, runPackageManager, sha256, typescriptPlatformDependency } from "./shared.mjs";
 import { browserAcceptance } from "./fixture.mjs";
 
@@ -130,13 +131,13 @@ function fixtureHtml(id) {
     '</title><style>html,body{margin:0;background:#10151d;color:#eee;font:14px monospace}#viewer{width:640px;height:360px}pre{white-space:pre-wrap;max-width:1000px}button{font-size:16px;padding:8px}</style></head><body><h1>' +
     id + '</h1><p id="status">RUNNING</p><div id="viewer"></div><button id="dispose">Dispose viewer</button><pre id="result">Waiting for runtime checks</pre><script type="module" src="/main.js"></script></body></html>';
 }
-function fixtureMain(id, base, checkSnow) {
+function fixtureMain(id, base, checkSnow, cesiumVersion) {
   return [
-    'import { Viewer, EllipsoidTerrainProvider, JulianDate, Cartesian3, Math as CesiumMath, SceneMode, Color } from "cesium";',
-    'const Cesium = { Viewer, EllipsoidTerrainProvider, JulianDate, Cartesian3, Math: CesiumMath, SceneMode, Color };',
+    'import { VERSION, Viewer, EllipsoidTerrainProvider, JulianDate, Cartesian3, Math as CesiumMath, SceneMode, Color } from "cesium";',
+    'const Cesium = { VERSION, Viewer, EllipsoidTerrainProvider, JulianDate, Cartesian3, Math: CesiumMath, SceneMode, Color };',
     'import { BetterSky } from "bettersky-cesium";',
     'import "cesium/Build/Cesium/Widgets/widgets.css";',
-    "(" + browserAcceptance.toString() + ")()(Cesium, BetterSky, " + JSON.stringify(id) + ", " + JSON.stringify(base) + ", " + JSON.stringify(checkSnow) + ");",
+    "(" + browserAcceptance.toString() + ")()(Cesium, BetterSky, " + [id, base, checkSnow, cesiumVersion].map(value => JSON.stringify(value)).join(", ") + ");",
   ].join("\n");
 }
 function fixtureResourceRoot(item) {
@@ -289,7 +290,8 @@ async function refreshFixtures(options) {
     assert.ok(inside(workspace, project) && inside(project, item.dist));
     const projectRequire = createRequire(join(project, "package.json"));
     await writeFile(join(project, "index.html"), fixtureHtml(item.id));
-    await writeFile(join(project, "main.js"), fixtureMain(item.id, item.base, report.expectedAssets.includes("snowCoverMask.png")));
+    const cesiumVersion = await versionFromEntry(projectRequire.resolve("cesium"), "cesium");
+    await writeFile(join(project, "main.js"), fixtureMain(item.id, item.base, report.expectedAssets.includes("snowCoverMask.png"), cesiumVersion));
     await writeFile(join(project, "vite.config.js"), fixtureConfig(item));
     const vite = join(dirname(projectRequire.resolve("vite/package.json")), "bin/vite.js");
     await execute(process.execPath, [vite, "build"], { cwd: project });
@@ -299,6 +301,10 @@ async function refreshFixtures(options) {
   await writeJson(resolve(options.report), report);
 }
 async function verify(options) {
+  if (options.cesium !== undefined && (typeof options.cesium !== "string" || !/^\d+\.\d+\.\d+$/.test(options.cesium))) {
+    throw new Error("--cesium requires an exact version, for example 1.147.0");
+  }
+  assert.ok(!(options.cesium && options["registry-smoke"]), "Use either --cesium or --registry-smoke");
   const tarball = resolve(options.tarball);
   const inspected = await inspectTarball(tarball);
   const assets = await readAssetManifest();
@@ -315,11 +321,13 @@ async function verify(options) {
   assert.ok(!inside(realRepository, await realpath(reportDirectory)), "Report junction points into the repository");
   const work = await mkdtemp(join(workParent, "run-"));
   const realWork = await realpath(work);
-  const reportFile = join(reportDirectory, inspected.manifest.name + "-" + inspected.manifest.version + (options["registry-smoke"] ? "-registry-smoke.json" : "-acceptance.json"));
+  const reportSuffix = options.cesium ? "-cesium-" + options.cesium : options["registry-smoke"] ? "-registry-smoke" : "-acceptance";
+  const reportFile = join(reportDirectory, inspected.manifest.name + "-" + inspected.manifest.version + reportSuffix + ".json");
   const report = {
     schemaVersion: 1, status: "pending", startedAt: new Date().toISOString(),
+    scope: options.cesium ? "cesium-compatibility" : options["registry-smoke"] ? "registry-smoke" : "release",
     artifact: { path: tarball, name: inspected.manifest.name, version: inspected.manifest.version, sha256: inspected.sha256 },
-    automatic: { status: "pending", matrix: [], upstreamProbes: [] }, browser: { status: "pending", results: {} },
+    automatic: { status: "pending", matrix: [], upstreamProbes: [], texture3d: {} }, browser: { status: "pending", results: {} },
     fixtures: [], expectedAssets: assets.assets.map(asset => asset.path), workspace: work, cleanup: "pending",
   };
   const servers = [];
@@ -329,17 +337,20 @@ async function verify(options) {
     const rootManifest = await readJson(join(repoRoot, "package.json"));
     const require = createRequire(join(repoRoot, "package.json"));
     const viteVersion = require("vite/package.json").version;
-    const [currentCesium, currentThree] = await Promise.all([latest("cesium"), latest("three")]);
+    const [currentCesium, currentThree] = await Promise.all([options.cesium || latest("cesium"), latest("three")]);
     const staticCopyVersion = rootManifest.devDependencies["vite-plugin-static-copy"];
     const minimumCesium = rootManifest.dependencies.cesium.match(/^>=\s*(\d+\.\d+\.\d+)$/)?.[1];
     const minimumThree = rootManifest.dependencies.three.match(/^>=\s*(\d+\.\d+\.\d+)$/)?.[1];
     assert.ok(minimumCesium && minimumThree, "Explicit minimum runtime dependency versions are required");
-    const versions = options["registry-smoke"] ? { cesium: [currentCesium], three: [currentThree] } : { cesium: [minimumCesium, currentCesium], three: [minimumThree, currentThree] };
+    const versions = {
+      cesium: options.cesium || options["registry-smoke"] ? [currentCesium] : [minimumCesium, currentCesium],
+      three: options["registry-smoke"] ? [currentThree] : [minimumThree, currentThree],
+    };
     const typescriptManifest = await readJson(require.resolve("typescript/package.json"));
     assert.equal(typescriptManifest.version, rootManifest.devDependencies.typescript, "Installed TypeScript must match the exact development dependency");
     const typescriptPlatform = typescriptPlatformDependency(typescriptManifest);
     report.versions = { ...versions, registry: officialRegistry, registryCheckedAt: new Date().toISOString(), vite: viteVersion, staticCopy: staticCopyVersion, typescript: typescriptManifest.version, typescriptPlatform, node: process.version, packageManager: rootManifest.packageManager };
-    if (!options["registry-smoke"] && compatibleCesiumComponents[minimumCesium]) await probeCleanCesium(work, minimumCesium, viteVersion, environment, report, reportFile);
+    if (!options["registry-smoke"] && versions.cesium.includes(minimumCesium) && compatibleCesiumComponents[minimumCesium]) await probeCleanCesium(work, minimumCesium, viteVersion, environment, report, reportFile);
     for (const manager of ["npm", "pnpm"]) {
       for (const cesiumVersion of [...new Set(versions.cesium)]) {
         for (const threeVersion of [...new Set(versions.three)]) {
@@ -384,6 +395,14 @@ async function verify(options) {
           assert.equal(await realpath(resolved.cesium), await realpath(projectRequire.resolve("cesium")), "Cesium must be shared");
           const components = await cesiumComponents(resolved.cesium);
           if (componentPins) assert.deepEqual(components, componentPins, "Compatible Cesium component pins did not resolve through the real Cesium entry");
+          if (!options["registry-smoke"] && !report.automatic.texture3d[cesiumVersion]) {
+            const moduleUrl = await execute(process.execPath, ["--input-type=module", "--eval", "console.log(import.meta.resolve('cesium'))"], { cwd: project, env: environment });
+            await execute(process.execPath, ["--experimental-vm-modules", "--test", join(repoRoot, "tests/texture3d-compat.test.mjs")], {
+              cwd: project, env: { ...environment, CESIUM_COMPAT_MODULE: fileURLToPath(moduleUrl.trim()) },
+            });
+            report.automatic.texture3d[cesiumVersion] = "passed";
+            console.log("Passed Texture3D tests against Cesium " + cesiumVersion);
+          }
           await writeFile(join(project, "acceptance.ts"), [
             'import { BetterSky, type BetterSkyOptions, type BetterSkyResolvedOptions } from "bettersky-cesium";',
             'import type { Viewer } from "cesium";',
@@ -419,7 +438,7 @@ async function verify(options) {
             const caseId = id + "-" + variant.suffix;
             const outDirectory = join(project, "dist-" + variant.suffix);
             await writeFile(join(project, "index.html"), fixtureHtml(caseId));
-            await writeFile(join(project, "main.js"), fixtureMain(caseId, variant.base, report.expectedAssets.includes("snowCoverMask.png")));
+            await writeFile(join(project, "main.js"), fixtureMain(caseId, variant.base, report.expectedAssets.includes("snowCoverMask.png"), cesiumVersion));
             const vite = join(dirname(projectRequire.resolve("vite/package.json")), "bin/vite.js");
             const item = { id: caseId, kind: variant.suffix === "source-baseline" ? "source-baseline" : "package", base: variant.base, assetsBase: variant.assetsBase, dist: outDirectory };
             await writeFile(join(project, "vite.config.js"), fixtureConfig(item));
@@ -489,7 +508,7 @@ async function verify(options) {
 }
 
 const options = argumentsOf(process.argv.slice(2));
-if (options.help) console.log("verify:sdk --tarball <file> [--work-dir <outside-repo>] [--report-dir <outside-repo>] [--serve]\nverify:sdk --finalize --report <file> --evidence <browser-review.json>");
+if (options.help) console.log("verify:sdk --tarball <file> [--cesium <exact-version>] [--work-dir <outside-repo>] [--report-dir <outside-repo>] [--serve]\nverify:sdk --finalize --report <file> --evidence <browser-review.json>");
 else {
   try {
     if (options.refresh) await refreshFixtures(options);

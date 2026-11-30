@@ -1,5 +1,9 @@
 # Changelog
 
+## [1.1.3](https://www.npmjs.com/package/bettersky-cesium/v/1.1.3) - 2026-11-30
+
+- 支持 CesiumJS 1.147。安装示例采用 CesiumJS 1.147.0，该版本要求 Node.js `>=22.17.0`。
+
 ## [1.1.2](https://www.npmjs.com/package/bettersky-cesium/v/1.1.2) - 2026-11-30
 
 - 新增独立体积光最低仰角 `volumetricLight.minElevationDegrees`，默认 30°，支持在两个演示面板中实时调整。

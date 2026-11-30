@@ -4,6 +4,8 @@
 
 为 Cesium 加入体积云、体积光、镜头光晕、丁达尔效应等层次丰富的天空效果。BetterSky 以插件方式接入已有的官方原版 CesiumJS Viewer，将大气、光照和画面增强整合到一个 SDK 中。
 
+**BetterSky 1.1.3 现已支持 CesiumJS 1.147。**
+
 [在线演示](https://iamthek.github.io/bettersky-cesium/) · [使用指南与 API](https://github.com/iamthek/bettersky-cesium/blob/main/BetterSky.README.zh-CN.md) · [npm](https://www.npmjs.com/package/bettersky-cesium)
 
 ![BetterSky 在 Cesium 演示中的云、大气与光照效果](https://raw.githubusercontent.com/iamthek/bettersky-cesium/main/docs/images/demo.png)
@@ -22,17 +24,17 @@
 
 ### 1. 安装
 
-在接入项目中使用 npm 或 pnpm，任选一条命令。示例使用已验证的 Cesium `1.146.0` 组合：
+使用 CesiumJS `1.147.0` 接入时，需要 Node.js `>=22.17.0`。下方提供 npm 和 pnpm 两种安装方式。
 
 ```bash
-npm install bettersky-cesium@1.1.2 cesium@1.146.0
+npm install bettersky-cesium@1.1.3 cesium@1.147.0
 ```
 
 ```bash
-pnpm add bettersky-cesium@1.1.2 cesium@1.146.0
+pnpm add bettersky-cesium@1.1.3 cesium@1.147.0
 ```
 
-已有兼容的 Cesium 版本时，只安装 `bettersky-cesium@1.1.2`，保留项目已验证的锁文件。Cesium 与业务共用，three（`>=0.160.1`）自动安装。[兼容性说明](https://github.com/iamthek/bettersky-cesium/blob/main/BetterSky.README.zh-CN.md#兼容性与部署)列出了一个需要避开的 Cesium 依赖组合。
+接入项目已使用兼容的 Cesium 版本时，安装 `bettersky-cesium@1.1.3` 并保留已验证的锁文件即可。BetterSky 与应用共用 Cesium，three（`>=0.160.1`）会自动安装。详见[兼容性说明](https://github.com/iamthek/bettersky-cesium/blob/main/BetterSky.README.zh-CN.md#兼容性与部署)。
 
 从 0.2.0 升级时，统一使用 `BetterSky` 具名导出，把配置快捷入口改为 `betterSkyInstance.update()`，并把资源等待改为 `betterSkyInstance.loadAssets()`。完整变更见 [1.0 迁移表](https://github.com/iamthek/bettersky-cesium/blob/main/BetterSky.README.zh-CN.md#从-020-迁移)。
 
@@ -71,7 +73,7 @@ betterSkyInstance.update({ coverage: 0.5 })
 
 ## 许可
 
-`1.1.2` 使用 [Apache License 2.0](https://github.com/iamthek/bettersky-cesium/blob/main/LICENSE)，允许按许可条款用于个人与商业项目、修改和再分发。分发 SDK 时保留许可、[NOTICE](https://github.com/iamthek/bettersky-cesium/blob/main/NOTICE) 与适用的[第三方声明](https://github.com/iamthek/bettersky-cesium/blob/main/THIRD_PARTY_NOTICES.md)。第三方材料继续遵循各自许可。
+`1.1.3` 使用 [Apache License 2.0](https://github.com/iamthek/bettersky-cesium/blob/main/LICENSE)，允许按许可条款用于个人与商业项目、修改和再分发。分发 SDK 时保留许可、[NOTICE](https://github.com/iamthek/bettersky-cesium/blob/main/NOTICE) 与适用的[第三方声明](https://github.com/iamthek/bettersky-cesium/blob/main/THIRD_PARTY_NOTICES.md)。第三方材料继续遵循各自许可。
 
 联系邮箱：[iamthek@qq.com](mailto:iamthek@qq.com)。
 

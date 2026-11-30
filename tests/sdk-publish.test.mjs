@@ -27,6 +27,7 @@ async function fixture(t, scenario = {}) {
   await writeFile(tarball, artifact);
   await writeFile(reportPath, JSON.stringify({
     schemaVersion: 1, status: 'passed',
+    ...(scenario.scope ? { scope: scenario.scope } : {}),
     artifact: { name: 'fixture-sdk', version: '1.0.0', sha256: artifactHash },
     automatic: { status: 'passed' }, browser: { status: 'passed' }, cleanup: 'passed',
     review: { visualPassed: true, artifactSha256: artifactHash, performanceComparison: { status: 'passed' } },
@@ -88,6 +89,14 @@ await import('./publish.mjs');
     },
   };
 }
+
+test('targeted compatibility reports cannot authorize publication even after passing acceptance', async t => {
+  const setup = await fixture(t, { scope: 'cesium-compatibility', availableFrom: 1 });
+  const result = await setup.run();
+  assert.equal(result.code, 1);
+  assert.match(result.stderr, /Publication requires a full release acceptance report/);
+  assert.deepEqual(await setup.calls(), []);
+});
 
 test('an accepted upload can become visible after several polls and requires matching registry bytes', async t => {
   const setup = await fixture(t, { availableFrom: 4 });

@@ -13,7 +13,7 @@ export function browserAcceptance() {
   window.addEventListener("error", event => errors.push(event.message));
   window.addEventListener("unhandledrejection", event => errors.push(String(event.reason)));
 
-  return async function run(Cesium, BetterSky, caseId, base, checkSnow) {
+  return async function run(Cesium, BetterSky, caseId, base, checkSnow, cesiumVersion) {
     const start = performance.now();
     let startupMs;
     const checks = [];
@@ -80,6 +80,7 @@ export function browserAcceptance() {
       if (!response.ok) throw new Error("Cannot save acceptance result: HTTP " + response.status);
     };
     try {
+      check(`Cesium runtime version ${cesiumVersion} (loaded ${Cesium.VERSION})`, Cesium.VERSION === cesiumVersion);
       viewer = makeViewer({ globe: false });
       let missingGlobeRejected = false;
       try { new BetterSky(viewer, options); } catch { missingGlobeRejected = true; }
@@ -131,6 +132,29 @@ export function browserAcceptance() {
       check("disable", betterSkyInstance.getOptions().enabled === false);
       betterSkyInstance.update({ enabled: true, hbao: { enabled: true }, smaa: false });
       betterSkyInstance.update({ smaa: true });
+      await frames(6);
+      betterSkyInstance.update({ highDynamicRange: true });
+      await frames(6);
+      check("HDR rendering", viewer.scene.highDynamicRange && betterSkyInstance.stage.ready);
+      betterSkyInstance.update({ highDynamicRange: false });
+      await frames(6);
+      check("LDR rendering", !viewer.scene.highDynamicRange && betterSkyInstance.stage.ready);
+      const logarithmicDepthBuffer = viewer.scene.logarithmicDepthBuffer;
+      viewer.scene.logarithmicDepthBuffer = false;
+      await frames(6);
+      check("non-logarithmic depth rendering", !viewer.scene.logarithmicDepthBuffer && betterSkyInstance.stage.ready);
+      betterSkyInstance.update({ highDynamicRange: true });
+      await frames(6);
+      check("HDR with non-logarithmic depth rendering", viewer.scene.highDynamicRange && !viewer.scene.logarithmicDepthBuffer && betterSkyInstance.stage.ready);
+      betterSkyInstance.update({ highDynamicRange: false });
+      viewer.scene.logarithmicDepthBuffer = true;
+      await frames(6);
+      check("logarithmic depth rendering", viewer.scene.logarithmicDepthBuffer && betterSkyInstance.stage.ready);
+      viewer.scene.logarithmicDepthBuffer = logarithmicDepthBuffer;
+      betterSkyInstance.update({ rain: true, snow: checkSnow });
+      await frames(6);
+      check("weather rendering", betterSkyInstance.getOptions().rain && betterSkyInstance.getOptions().snow === !!checkSnow && betterSkyInstance.stage.ready);
+      betterSkyInstance.update({ rain: false, snow: false });
       await frames(6);
       const host = document.getElementById("viewer");
       host.style.width = "580px";
@@ -210,7 +234,7 @@ export function browserAcceptance() {
       check("no unexpected console or runtime errors", errors.length === 0);
       const result = {
         caseId, status: "passed", checks, errors, expectedErrors, resources,
-        capabilities: { webgl2: viewer.scene.context.webgl2, float16Array: typeof Float16Array },
+        capabilities: { cesium: Cesium.VERSION, webgl2: viewer.scene.context.webgl2, float16Array: typeof Float16Array },
         metrics: { startupMs, frameMs: intervals.reduce((a, b) => a + b, 0) / intervals.length, frameSamples: intervals, changedChannels },
       };
       await publishResult(result);

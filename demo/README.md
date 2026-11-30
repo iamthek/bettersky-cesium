@@ -58,4 +58,4 @@ pnpm preview --base /bettersky-cesium/
 
 ## 调整依赖后检查
 
-保留仓库锁文件，按已验证组合安装。不要只看 Cesium 的顶层版本：1.142.0 + engine 26.0.0 / widgets 16.0.0 的锁定组合可用，但 1.142.0 配合 26.4.0 / 16.3.0 存在上游缺失导出。新项目示例使用已验证的 Cesium 1.146.0，完整说明见[兼容性与部署](../BetterSky.README.zh-CN.md#兼容性与部署)。
+仓库演示使用锁文件中的 Cesium 1.142.0。BetterSky 1.1.3 支持 CesiumJS 1.147，外部应用的安装要求见[兼容性与部署](../BetterSky.README.zh-CN.md#兼容性与部署)。
