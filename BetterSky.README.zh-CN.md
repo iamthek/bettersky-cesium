@@ -310,6 +310,7 @@ viewer.destroy() // 仅在应用也需要销毁 Viewer 时调用。
 | `volumetricLight.layerDepth` | number | `2400` | 最低有效投影云层云底向下的体积层厚度，正数，单位米；底部最低到渲染行星表面。 |
 | `volumetricLight.maxDistance` | number | `16000` | 最大观察距离，正数，单位米，受地形与行星遮挡限制。 |
 | `volumetricLight.anisotropy` | number | `0.55` | 前向散射偏好 `[0, 0.9]`；`0` 为各向同性，越大越集中于朝太阳的视角。 |
+| `volumetricLight.minElevationDegrees` | number | `30` | 光束与相机所在地椭球水平面的最小夹角，单位为度，范围 [0, 90]。0 跟随真实太阳，90 垂直向下。仅调整独立体积光的云影投射，抬高幅度越大，光束延长线与地表云影的偏差可能越明显。 |
 | `volumetricLight.quality` | string | `"balanced"` | `"low"`、`"balanced"` 或 `"high"`；质量越高，GPU 与显存开销通常越大。 |
 
 体积层默认位于 1600–4000 m 的行星高度范围，不跟随地形起伏。`layerDepth` 和 `maxDistance` 控制受影响的空气范围，`density` 控制浓度，`intensity` 控制亮度。需要完全关闭额外体积光时使用 `mode: "off"`。切换质量会重新分配相关资源；切至 `legacy` / `off` 会释放独立体积光的离屏资源。

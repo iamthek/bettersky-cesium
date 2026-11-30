@@ -34,6 +34,8 @@ export const DEFAULT_OPTIONS = {
     maxDistance: 16000,
     /** 前向散射偏好 g [0,0.9]；0 为各向同性，越大越集中于朝太阳的观察方向。 */
     anisotropy: 0.55,
+    /** 光束相对当地水平面的最低仰角（度），0 跟随真实太阳。 */
+    minElevationDegrees: 30,
     /** 分辨率比例/积分步数/可见性图尺寸：low=0.25/24/512，balanced=0.5/48/1024，high=0.5/64/2048。 */
     quality: "balanced",
   },
@@ -247,6 +249,7 @@ function validateVolumetricLight(options) {
     const path = `volumetricLight.${key}`;
     if (key === "mode") enumeration(value, path, ["volumetric", "legacy", "off"]);
     else if (key === "quality") enumeration(value, path, QUALITY_LEVELS);
+    else if (key === "minElevationDegrees") number(value, path, 0, 90);
     else if (key === "anisotropy") number(value, path, 0, 0.9);
     else number(value, path, 0, Infinity, ["layerDepth", "maxDistance"].includes(key));
   }

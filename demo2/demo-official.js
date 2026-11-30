@@ -33,6 +33,7 @@ const CONTROL_DEFAULTS = {
   volumetricIntensity: DEFAULT_OPTIONS.volumetricLight.intensity,
   volumetricLayerDepth: DEFAULT_OPTIONS.volumetricLight.layerDepth,
   volumetricMaxDistance: DEFAULT_OPTIONS.volumetricLight.maxDistance,
+  volumetricMinElevation: DEFAULT_OPTIONS.volumetricLight.minElevationDegrees,
   volumetricAnisotropy: DEFAULT_OPTIONS.volumetricLight.anisotropy,
   volumetricQuality: DEFAULT_OPTIONS.volumetricLight.quality,
   sunShaftsIntensity: Number((DEFAULT_OPTIONS.cloud.hazeDensityScale / 0.0001).toFixed(4)),
@@ -125,6 +126,7 @@ function buildPipelineOptions(values) {
       intensity: values.volumetricIntensity,
       layerDepth: values.volumetricLayerDepth,
       maxDistance: values.volumetricMaxDistance,
+      minElevationDegrees: values.volumetricMinElevation,
       anisotropy: values.volumetricAnisotropy,
       quality: values.volumetricQuality,
     },
@@ -528,7 +530,7 @@ function createEffectControlPanel(viewer, betterSkyInstance) {
     for (const key of ["altitudeFadeStart", "altitudeFadeEnd"]) setDependency(key, state.altitudeFadeEnabled);
     const volumetricEnabled = state.volumetricLightMode === "volumetric";
     const legacyEnabled = state.volumetricLightMode === "legacy";
-    for (const key of ["volumetricDensity", "volumetricIntensity", "volumetricLayerDepth", "volumetricMaxDistance", "volumetricAnisotropy", "volumetricQuality"]) {
+    for (const key of ["volumetricDensity", "volumetricIntensity", "volumetricLayerDepth", "volumetricMaxDistance", "volumetricAnisotropy", "volumetricMinElevation", "volumetricQuality"]) {
       setDependency(key, volumetricEnabled);
       controls.get(key).wrapper.hidden = legacyEnabled;
     }
@@ -649,6 +651,9 @@ function createEffectControlPanel(viewer, betterSkyInstance) {
   addRange(godray, "volumetricMaxDistance", "体积光最大积分距离", 1, 100000, 1,
     commitValue("volumetricMaxDistance", (value) => updateVolumetricLight("maxDistance", value)),
     "API：volumetricLight.maxDistance。沿相机视线积分体积光的最大距离。\n单位：正有限米数；调大允许更远介质参与，调小更早停止，还受场景深度限制。\n仅 volumetric 模式生效；同时决定聚焦云影接收范围，不改变地表大范围云影或主云追踪距离，改变会清除独立体积光历史。");
+  addRange(godray, "volumetricMinElevation", "光束最低仰角（°）", 0, 90, 1,
+    commitValue("volumetricMinElevation", (value) => updateVolumetricLight("minElevationDegrees", value)),
+    "volumetricLight.minElevationDegrees 控制独立体积光相对当地水平面的最低仰角。0° 跟随太阳，90° 垂直向下。太阳高于下限时跟随太阳。抬高幅度越大，光束延长线与地表云影的偏差可能越明显。");
   addRange(godray, "volumetricAnisotropy", "体积光散射方向性", 0, 0.9, 0.01,
     commitValue("volumetricAnisotropy", (value) => updateVolumetricLight("anisotropy", value)),
     "API：volumetricLight.anisotropy。散射相位的前向偏好 g。\n单位：无量纲，0–0.9；0 为各向同性，调大更集中于朝太阳的观察方向。\n仅 volumetric 模式生效；需结合太阳夹角、密度和亮度检查，改变会清除独立体积光历史。");

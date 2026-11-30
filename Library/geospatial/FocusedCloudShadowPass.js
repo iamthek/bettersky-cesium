@@ -90,6 +90,9 @@ export default class FocusedCloudShadowPass {
         this._center = new Cartesian3();
         this._texelSize = new Cartesian2(1, 1);
         this._sunDirection = new Cartesian3();
+        this._beamDirection = new Cartesian3();
+        this._localUp = new Cartesian3();
+        this._minElevationDegrees = undefined;
         this._shadowMatrix = new Matrix4();
         this._inverseShadowMatrix = new Matrix4();
         this._inverseProjection = new Matrix4();
@@ -220,6 +223,43 @@ export default class FocusedCloudShadowPass {
         this.invalidateHistory();
     }
 
+    _updateSunDirection(realSun, minElevationDegrees) {
+        const beam = Cartesian3.normalize(realSun, this._beamDirection);
+        if (minElevationDegrees > 0) {
+            if (minElevationDegrees !== this._minElevationDegrees) {
+                const radians = minElevationDegrees * Math.PI / 180;
+                this._minElevationSin = Math.sin(radians);
+                this._minElevationCos = Math.cos(radians);
+                this._minElevationDegrees = minElevationDegrees;
+            }
+            const position = this._scene.camera.positionCartographic;
+            const up = this.pipeline.ellipsoid.geodeticSurfaceNormalCartographic(position, this._localUp);
+            const elevationSin = Cartesian3.dot(beam, up);
+            if (minElevationDegrees === 90) {
+                Cartesian3.clone(up, beam);
+            } else if (elevationSin < this._minElevationSin) {
+                // Project onto the local tangent plane, preserving the solar azimuth.
+                Cartesian3.multiplyByScalar(up, elevationSin, this._scratchWorld);
+                Cartesian3.subtract(beam, this._scratchWorld, beam);
+                if (Cartesian3.magnitudeSquared(beam) < 1e-12) {
+                    // At solar nadir the azimuth is undefined. Local east is deterministic.
+                    Cartesian3.fromElements(-Math.sin(position.longitude), Math.cos(position.longitude), 0, beam);
+                } else {
+                    Cartesian3.normalize(beam, beam);
+                }
+                Cartesian3.multiplyByScalar(beam, this._minElevationCos, beam);
+                Cartesian3.multiplyByScalar(up, this._minElevationSin, this._scratchWorld);
+                Cartesian3.add(beam, this._scratchWorld, beam);
+            }
+        }
+
+        // The projection, density trace and receiver lookup all use ellipsoid-local space.
+        Matrix4.multiplyByPointAsVector(this.pipeline._inverseEllipsoidMatrix, beam, beam);
+        Cartesian3.normalize(beam, beam);
+        if (this._ready && Cartesian3.dot(beam, this._sunDirection) < 0.999999) this.invalidateHistory();
+        Cartesian3.clone(beam, this._sunDirection);
+    }
+
     _updateProjection(maxDistance) {
         const camera = this._scene.camera;
         Matrix4.inverse(camera.frustum.projectionMatrix, this._inverseProjection);
@@ -307,7 +347,7 @@ export default class FocusedCloudShadowPass {
         this._updateParameterState(options, maxDistance);
         Cartesian3.add(this.pipeline._ellipsoidCenter,
             this.pipeline.shadowMaterialPass._altitudeCorrection, this._center);
-        Cartesian3.normalize(context.uniformState.sunDirectionWC, this._sunDirection);
+        this._updateSunDirection(context.uniformState.sunDirectionWC, options.minElevationDegrees ?? 30);
         this._updateProjection(maxDistance);
         this._command.execute(context, this._passState);
         this._ready = true;

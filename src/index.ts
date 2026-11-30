@@ -50,6 +50,12 @@ export interface BetterSkyVolumetricLightOptions {
    */
   anisotropy?: number;
   /**
+   * 光束相对相机所在地椭球水平面的最低仰角，单位为度，有限数 [0, 90]。
+   * 0 跟随真实太阳，90 垂直向下，仅影响独立体积光的云影投射。
+   * @default 30
+   */
+  minElevationDegrees?: number;
+  /**
    * 宽高分辨率比例/积分步数/聚焦云影图边长：low=0.25/24/512，balanced=0.5/48/1024，high=0.5/64/2048。
    * 档位越高通常越耗 GPU；切换档位会重建对应渲染目标。
    * @default 'balanced'

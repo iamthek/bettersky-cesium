@@ -65,6 +65,8 @@ const constructorPreload: Promise<void> = constructor.preloadAssets();
 class Extended extends BetterSky {}
 const betterSkyInstance: InstanceType<typeof BetterSky> = new Extended(viewer, { ...options, hbao: { enabled: false, denoise: false } });
 const snapshot: BetterSkyResolvedOptions = betterSkyInstance.getOptions();
+const minimumBeamElevation: number = snapshot.volumetricLight.minElevationDegrees;
+betterSkyInstance.update({ volumetricLight: { minElevationDegrees: minimumBeamElevation } });
 const completeAltitude: number = snapshot.cloud.altitudes[0];
 const completeDenoise: number = snapshot.cloud.denoise.temporalAlpha;
 betterSkyInstance.update({ toneMappingMode: 2, hbao: { enabled: true, intensity: 80 }, snow: true, rain: false, nightGlowIntensity: 0.5 });

@@ -310,6 +310,7 @@ Distance-based LOD does not move the clouds or disable camera altitude fading. B
 | `volumetricLight.layerDepth` | number | `2400` | Positive volumetric layer thickness below the lowest active shadow-casting cloud base, in meters; the bottom is clamped to the rendered planet surface. |
 | `volumetricLight.maxDistance` | number | `16000` | Positive maximum viewing distance in meters, limited by terrain and planet occlusion. |
 | `volumetricLight.anisotropy` | number | `0.55` | Forward scattering preference `[0, 0.9]`; `0` is isotropic. Higher values concentrate scattering toward views facing the sun. |
+| `volumetricLight.minElevationDegrees` | number | `30` | Minimum beam elevation above the local ellipsoid horizon at the camera, in degrees [0, 90]. 0 follows the sun and 90 points beams straight down. Only the volumetric cloud-shadow projection is adjusted. Larger adjustments can visibly separate shafts from ground shadows. |
 | `volumetricLight.quality` | string | `"balanced"` | `"low"`, `"balanced"`, or `"high"`; higher quality generally costs more GPU time and memory. |
 
 The default volumetric layer spans planet altitudes of 1600–4000 m and does not follow terrain elevation. `layerDepth` and `maxDistance` control the affected air volume, `density` controls its concentration, and `intensity` controls brightness. Use `mode: "off"` to disable additional volumetric light entirely. Quality changes reallocate related resources; switching to `legacy` / `off` releases the standalone volumetric light's offscreen resources.

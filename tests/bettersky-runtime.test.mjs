@@ -229,6 +229,7 @@ test("default snapshots preserve the shipped preset and never share caller-owned
   assert.equal(defaults.highDynamicRange, false);
   assert.equal(defaults.irradianceScale, 1);
   assert.equal(defaults.volumetricLight.mode, "volumetric");
+  assert.equal(defaults.volumetricLight.minElevationDegrees, 30);
   assert.equal(defaults.cloud.hazeQuality, "high");
   assert.equal(defaults.hbao.intensity, 100);
   assert.equal(defaults.hbao.enabled, true);
@@ -395,6 +396,24 @@ test("scene settings stay gated until explicitly re-enabled and snapshots retain
   effects.update({ time: "2025-05-01T00:00Z" });
   effects.update({ gamma: 2.5 });
   assert(Cesium.JulianDate.equals(viewer.clock.currentTime, Cesium.JulianDate.fromIso8601("2025-05-01T00:00Z")));
+  effects.dispose();
+});
+
+test("minimum beam elevation supports constructor and atomic partial updates", async () => {
+  const harness = await createHarness();
+  const effects = new harness.BetterSky(harness.createViewer(), { volumetricLight: { minElevationDegrees: 0 } });
+  assert.equal(effects.getOptions().volumetricLight.minElevationDegrees, 0);
+  for (const angle of [12.5, 90]) {
+    effects.update({ volumetricLight: { minElevationDegrees: angle } });
+    effects.update({ volumetricLight: { intensity: 3 } });
+    assert.equal(harness.passes[1].volumetricLight.minElevationDegrees, angle);
+    assert.equal(effects.getOptions().volumetricLight.minElevationDegrees, angle);
+  }
+  for (const invalid of [-1, 90.01, NaN, Infinity, null, "30"]) {
+    assert.throws(() => effects.update({ volumetricLight: { intensity: 5, minElevationDegrees: invalid } }), /minElevationDegrees/);
+    assert.equal(effects.getOptions().volumetricLight.intensity, 3);
+    assert.equal(effects.getOptions().volumetricLight.minElevationDegrees, 90);
+  }
   effects.dispose();
 });
 

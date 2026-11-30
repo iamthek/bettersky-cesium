@@ -807,3 +807,36 @@ test("loading the real pipeline leaves every Cesium math prototype untouched", a
         assert.deepEqual(Object.getOwnPropertyDescriptors(types[index].prototype), before[index]);
     }
 });
+
+test("focused beam preserves local solar azimuth and invalidates history only for an effective change", async () => {
+    const harness = await createHarness();
+    const pipeline = new harness.Pipeline(harness.scene, {});
+    const pass = pipeline.focusedCloudShadowPass;
+    const { Cartesian3: V, Cartographic, Ellipsoid, Matrix4 } = Cesium;
+    Matrix4.clone(Matrix4.IDENTITY, pipeline._inverseEllipsoidMatrix);
+    const site = Cartographic.fromDegrees(104.07, 30.4, 650);
+    harness.scene.camera = { positionCartographic: site };
+    const up = Ellipsoid.WGS84.geodeticSurfaceNormalCartographic(site);
+    const east = V.normalize(V.cross(V.UNIT_Z, up, new V()), new V());
+    const at = degrees => {
+        const angle = Cesium.Math.toRadians(degrees);
+        return V.add(V.multiplyByScalar(east, Math.cos(angle), new V()),
+            V.multiplyByScalar(up, Math.sin(angle), new V()), new V());
+    };
+    for (const [sun, floor, expected] of [[-6, 0, -6], [8, 0, 8], [8, 30, 30], [55, 30, 55],
+        [29.9999, 30, 30], [30.0001, 30, 30.0001], [8, 90, 90], [-90, 30, 30], [90, 30, 90]]) {
+        const physicalSun = at(sun);
+        pass._updateSunDirection(physicalSun, floor);
+        assert.ok(V.distance(pass._sunDirection, at(expected)) < 1e-10);
+        assert.ok(V.distance(physicalSun, at(sun)) < 1e-12);
+        assert.equal(pass._uniforms.sunDirection(), pass.uniformMap.u_volumetricShadowSunDirection());
+    }
+    pass._updateSunDirection(at(55), 30);
+    pass._ready = true;
+    const generation = pass.historyGeneration;
+    pass._updateSunDirection(at(55), 40);
+    assert.equal(pass.historyGeneration, generation);
+    pass._updateSunDirection(at(55), 60);
+    assert.equal(pass.historyGeneration, generation + 1);
+    pipeline.destroy();
+});
