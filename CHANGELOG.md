@@ -1,5 +1,10 @@
 # Changelog
 
+## [1.1.2](https://www.npmjs.com/package/bettersky-cesium/v/1.1.2) - 2026-11-30
+
+- 新增独立体积光最低仰角 `volumetricLight.minElevationDegrees`，默认 30°，支持在两个演示面板中实时调整。
+- 主演示在初始化场景前预加载天空资源，并支持加载失败后重试。
+
 ## 1.1.1 - 2026-11-09
 
 - Default scene HDR to off while retaining the `highDynamicRange` option and demo control for explicit opt-in.
