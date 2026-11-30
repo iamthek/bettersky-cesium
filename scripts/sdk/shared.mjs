@@ -19,6 +19,19 @@ export const copyrightYear = 2026;
 export const sha256 = data => createHash('sha256').update(data).digest('hex');
 export const readJson = async path => JSON.parse(await readFile(path, 'utf8'));
 
+export function typescriptPlatformDependency(manifest, platform = process.platform, arch = process.arch) {
+  const baseName = manifest?.name?.split('/').at(-1);
+  const name = baseName ? `@typescript/${baseName}-${platform}-${arch}` : '';
+  const version = name ? manifest?.optionalDependencies?.[name] : undefined;
+  if (!baseName || !version) {
+    throw new Error(`TypeScript ${manifest?.version || 'unknown'} does not declare a compiler package for ${platform}-${arch}.`);
+  }
+  if (!/^\d+\.\d+\.\d+(?:-[\w.-]+)?$/.test(version)) {
+    throw new Error(`TypeScript platform compiler must be pinned to an exact version: ${name}@${version}`);
+  }
+  return { name, version };
+}
+
 // Single source for the copyright line: package.json author name and email.
 export function copyrightLine(author) {
   if (!author?.name || !author?.email) throw new Error('package.json author.name and author.email are required.');

@@ -1,11 +1,14 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
+import { createRequire } from 'node:module';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { build } from 'vite';
 import { compactShader, validateShaderAssembly } from '../scripts/sdk/build.mjs';
 import { emitPublicDeclarations } from '../scripts/sdk/declarations.mjs';
-import { copyrightLine, inspectJavaScript, inspectPublicDeclarations, readAssetManifest, readJson, readTarEntries, repoRoot, validatePackageEntries } from '../scripts/sdk/shared.mjs';
+import { copyrightLine, inspectJavaScript, inspectPublicDeclarations, readAssetManifest, readJson, readTarEntries, repoRoot, typescriptPlatformDependency, validatePackageEntries } from '../scripts/sdk/shared.mjs';
+
+const require = createRequire(import.meta.url);
 
 function tarEntry(name, { type = '0', data = Buffer.from('ok') } = {}) {
   const header = Buffer.alloc(512);
@@ -31,6 +34,17 @@ test('tar reader retains bytes without extracting and rejects traversal, links a
   const corrupt = tarEntry('package/index.js');
   corrupt[0] ^= 1;
   assert.throws(() => readTarEntries(corrupt), /checksum/);
+});
+
+test('TypeScript platform compiler is pinned explicitly for the current runtime', async () => {
+  const manifest = await readJson(require.resolve('typescript/package.json'));
+  const dependency = typescriptPlatformDependency(manifest);
+  assert.equal(dependency.name, `@typescript/typescript-${process.platform}-${process.arch}`);
+  assert.equal(dependency.version, manifest.optionalDependencies[dependency.name]);
+  assert.throws(
+    () => typescriptPlatformDependency({ ...manifest, optionalDependencies: {} }),
+    /does not declare a compiler package/,
+  );
 });
 
 test('release gate accepts Apache-2.0 metadata and NOTICE and rejects changed publication contracts', async () => {

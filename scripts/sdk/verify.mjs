@@ -5,7 +5,7 @@ import { cp, lstat, mkdir, mkdtemp, readFile, readdir, realpath, rm, stat, write
 import { basename, dirname, extname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { tmpdir } from "node:os";
 import { createRequire } from "node:module";
-import { inspectTarball, officialRegistry, readAssetManifest, readJson, repoRoot, runPackageManager, sha256 } from "./shared.mjs";
+import { inspectTarball, officialRegistry, readAssetManifest, readJson, repoRoot, runPackageManager, sha256, typescriptPlatformDependency } from "./shared.mjs";
 import { browserAcceptance } from "./fixture.mjs";
 
 function argumentsOf(values) {
@@ -335,8 +335,10 @@ async function verify(options) {
     const minimumThree = rootManifest.dependencies.three.match(/^>=\s*(\d+\.\d+\.\d+)$/)?.[1];
     assert.ok(minimumCesium && minimumThree, "Explicit minimum runtime dependency versions are required");
     const versions = options["registry-smoke"] ? { cesium: [currentCesium], three: [currentThree] } : { cesium: [minimumCesium, currentCesium], three: [minimumThree, currentThree] };
-    const typescriptVersion = rootManifest.devDependencies.typescript;
-    report.versions = { ...versions, registry: officialRegistry, registryCheckedAt: new Date().toISOString(), vite: viteVersion, staticCopy: staticCopyVersion, typescript: typescriptVersion, node: process.version, packageManager: rootManifest.packageManager };
+    const typescriptManifest = await readJson(require.resolve("typescript/package.json"));
+    assert.equal(typescriptManifest.version, rootManifest.devDependencies.typescript, "Installed TypeScript must match the exact development dependency");
+    const typescriptPlatform = typescriptPlatformDependency(typescriptManifest);
+    report.versions = { ...versions, registry: officialRegistry, registryCheckedAt: new Date().toISOString(), vite: viteVersion, staticCopy: staticCopyVersion, typescript: typescriptManifest.version, typescriptPlatform, node: process.version, packageManager: rootManifest.packageManager };
     if (!options["registry-smoke"] && compatibleCesiumComponents[minimumCesium]) await probeCleanCesium(work, minimumCesium, viteVersion, environment, report, reportFile);
     for (const manager of ["npm", "pnpm"]) {
       for (const cesiumVersion of [...new Set(versions.cesium)]) {
@@ -349,7 +351,7 @@ async function verify(options) {
           const componentPins = compatibleCesiumComponents[cesiumVersion];
           if (componentPins) Object.assign(dependencies, componentPins);
           if (controlsThreeVersion) dependencies.three = threeVersion;
-          const manifest = { name: "bettersky-acceptance-fixture", private: true, type: "module", dependencies, devDependencies: { vite: viteVersion, typescript: typescriptVersion, "vite-plugin-static-copy": staticCopyVersion } };
+          const manifest = { name: "bettersky-acceptance-fixture", private: true, type: "module", dependencies, devDependencies: { vite: viteVersion, typescript: typescriptManifest.version, [typescriptPlatform.name]: typescriptPlatform.version, "vite-plugin-static-copy": staticCopyVersion } };
           // Only the lower-three compatibility case needs test-only version control.
           // Default-consumer cases have no overrides and let the SDK install three itself.
           if (manager === "npm" && controlsThreeVersion) manifest.overrides = { three: threeVersion };
@@ -360,7 +362,7 @@ async function verify(options) {
               "storeDir: " + JSON.stringify(join(work, "pnpm-store").replaceAll("\\", "/")) + "\n");
           }
           console.log("Install " + id);
-          const installStrategy = { mode: componentPins ? "locked-compatible-components" : "clean-install", cesiumComponentPins: componentPins || {}, threeOverride: controlsThreeVersion ? threeVersion : null };
+          const installStrategy = { mode: componentPins ? "locked-compatible-components" : "clean-install", cesiumComponentPins: componentPins || {}, threeOverride: controlsThreeVersion ? threeVersion : null, typescriptPlatform };
           if (componentPins) {
             await installFixture(manager, project, environment, report, reportFile, id, "lockfile");
             const lockfile = manager === "npm" ? "package-lock.json" : "pnpm-lock.yaml";
@@ -395,8 +397,15 @@ async function verify(options) {
             'void snapshot; void ready; void retried; unsubscribe(); betterSkyInstance.update({ enabled: false, rain: true, hbao: { enabled: false, intensity: 80 }, snow: true }); betterSkyInstance.dispose();',
           ].join("\n"));
           const typescriptRoot = await realpath(join(project, "node_modules/typescript"));
-          const typescriptManifest = await readJson(join(typescriptRoot, "package.json"));
-          const tsc = join(typescriptRoot, typescriptManifest.bin.tsc);
+          const installedTypeScript = await readJson(join(typescriptRoot, "package.json"));
+          const typescriptPlatformManifestPath = projectRequire.resolve(typescriptPlatform.name + "/package.json");
+          const installedTypeScriptPlatform = await readJson(typescriptPlatformManifestPath);
+          assert.equal(installedTypeScript.name, "typescript");
+          assert.equal(installedTypeScript.version, typescriptManifest.version);
+          assert.equal(installedTypeScriptPlatform.name, typescriptPlatform.name);
+          assert.equal(installedTypeScriptPlatform.version, typescriptPlatform.version);
+          const tsc = join(typescriptRoot, installedTypeScript.bin.tsc);
+          await execute(process.execPath, [tsc, "--version"], { cwd: project, env: environment });
           await execute(process.execPath, [tsc, "--noEmit", "--strict", "--exactOptionalPropertyTypes", "--skipLibCheck", "false", "--module", "ESNext", "--moduleResolution", "Bundler", "--target", "ES2022", "--lib", "ES2022,DOM", "acceptance.ts"], { cwd: project, env: environment });
           await mkdir(join(project, "licenses"), { recursive: true });
           // License texts are not served as runtime assets; the integration fixture keeps
@@ -425,7 +434,7 @@ async function verify(options) {
               console.log("BROWSER " + item.id + " " + hosted.url);
             }
           }
-          report.automatic.matrix.push({ id, manager, cesiumVersion, threeVersion, components, resolved, installStrategy, cesiumComponentOverrides: false, zeroOverrides: !controlsThreeVersion, typecheck: "passed", hostBuild: "passed" });
+          report.automatic.matrix.push({ id, manager, cesiumVersion, threeVersion, components, resolved, installStrategy, cesiumComponentOverrides: false, zeroOverrides: !controlsThreeVersion, typecheck: "passed", typescriptPlatform: { ...typescriptPlatform, runtime: "passed" }, hostBuild: "passed" });
           await writeJson(reportFile, report);
           console.log("Passed install/types/build " + id);
         }

@@ -26,13 +26,20 @@ npm 和 pnpm 使用同一份 npm registry 包，不需要分开上传。
 
 `verify:sdk` 还支持 `--work-dir` 指定仓库外的测试目录。`publish:sdk` 支持 `--dry-run` 预审和 `--verify-only` 只读核实发布结果。
 
+### TypeScript 平台编译器
+
+TypeScript 7 的本机编译器由平台包提供，包管理器可能把该可选依赖下载失败当作成功安装。`verify:sdk` 必须从已安装的 TypeScript 元数据推导当前平台的精确包，例如 Windows x64 的 `@typescript/typescript-win32-x64`，并把它作为每个冒烟项目的显式开发依赖。
+
+每个 fixture 在类型检查前都要核对平台包名称、版本，并实际执行 `tsc --version`。平台包缺失、版本不符或无法执行都必须使自动验收失败。由瞬时下载问题造成的缺失应重新创建 fixture 并安装，不能依赖包管理器的退出码或继续使用缓存中的旧 fixture。
+
 ## 每次发版怎么做
 
-1. 在根 `package.json` 更新版本，同步更新双语 README、指南与 CHANGELOG。核对默认参数、公开类型、截图和文档链接。
+1. 在根 `package.json` 更新版本，同步更新双语 README、指南与 CHANGELOG。CHANGELOG 在打包前写入最终的 npm 版本链接，发布后不再依赖额外修改。核对默认参数、公开类型、截图和文档链接。
 2. 用仓库规定的 Node.js 和 pnpm 安装锁定依赖，运行与改动有关的测试，再构建和打包。
 3. 对同一份 `.tgz` 完成自动检查和浏览器检查。记录实际依赖版本与结果，不沿用旧版本的验收结论。
-4. 将浏览器证据合并进验收报告，确认没有必需项失败或待确认，再运行发布预审和正式上传。
-5. 从 registry 检查该版本及压缩包字节，完成 npm/pnpm 安装冒烟。确认后再将 CHANGELOG 中的版本改为已发布状态。
+4. 将浏览器证据合并进验收报告。确认没有必需项失败或待确认后，提交全部版本文件，在同一个提交上创建附注标签，并确认工作区干净。发布前必须满足 `HEAD`、标签目标提交和源码状态一致。
+5. 对已提交的版本运行 `publish:sdk --dry-run`，再用正式命令上传报告绑定的同一个 `.tgz`。不能在提交或打标签后重新构建、重新打包，也不能修改源码、README、CHANGELOG 或压缩包。
+6. 发布成功后从 registry 核对版本、压缩包 SHA-256，完成 npm/pnpm registry 安装冒烟，再推送 `main` 和标签。GitHub Pages 应使用该版本标签指向的同一提交。
 
 使用仓库外的交付目录保存包和报告，按脚本输出替换下面的占位路径：
 
@@ -48,11 +55,17 @@ pnpm run verify:sdk --tarball "<交付目录>/bettersky-cesium-1.1.2.tgz" --repo
 
 ```bash
 pnpm run verify:sdk --finalize --report "<验收报告路径>" --evidence "<浏览器核查记录路径>"
+git add <版本文件>
+git commit -m "chore(release): publish BetterSky 1.1.2"
+git tag -a v1.1.2 -m "BetterSky for Cesium 1.1.2"
+git status --short
 pnpm run publish:sdk --tarball "<交付目录>/bettersky-cesium-1.1.2.tgz" --report "<验收报告路径>" --dry-run
 pnpm run publish:sdk --tarball "<交付目录>/bettersky-cesium-1.1.2.tgz" --report "<验收报告路径>"
 ```
 
 认证和一次性验证由有权限的维护者完成，不把凭据写入脚本、文档、报告或包。预审成功不代表真实上传权限或 2FA 已经满足。
+
+正式上传前，如果标签不存在、指向其他提交、工作区不干净，或压缩包 SHA-256 与验收报告不同，必须停止发布。上传后发现问题时不得移动标签并覆盖同一 npm 版本；应保留失败记录并发布新的补丁版本。
 
 npm 可能已经接收上传，但版本暂时还查不到。脚本会保存处理中回执；此时用同一包和报告核查，避免重复上传：
 
