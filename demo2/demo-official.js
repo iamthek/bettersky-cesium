@@ -1,8 +1,7 @@
 /**
  * demo-official.js —— BetterSky for Cesium SDK 的接入示例。
  *
- * 本示例直接 import 官方 cesium，
- * 通过一行 `new BetterSky(viewer)` 叠加 体积云 / 大气散射 / 体积光 / 镜头光晕。
+ * 与demo的区别主要用来测试渲染管线对三维模型的影响
  *
  * 运行：pnpm dev:demo2，打开 Vite 输出的根地址（默认 http://localhost:3001/）。
  * 三维模型来自本地 3D Tiles 静态服务，需自行启动；主演示入口仍可用 pnpm dev。
@@ -100,8 +99,8 @@ const LOCAL_MODEL_ORIGIN = "http://127.0.0.1:8080";
 
 // 本地三维模型。加载完成后，点击按钮切换对应模型的显示与隐藏。
 const MODEL_ASSETS = [
-  { url: `${LOCAL_MODEL_ORIGIN}/cyy-arroud-baimo/tileset.json`, label: "成研周边白模 · Chengdubaimo" },
-  { url: `${LOCAL_MODEL_ORIGIN}/cyy-new-gauss/tileset.json`, label: "高斯泼溅 · cyy-new-gauss" },
+  { url: `${LOCAL_MODEL_ORIGIN}/arroud-baimo/tileset.json`, label: "周边白模 · baimo" },
+  { url: `${LOCAL_MODEL_ORIGIN}/new-gauss/tileset.json`, label: "高斯泼溅 · new-gauss" },
 ];
 
 function buildPipelineOptions(values) {

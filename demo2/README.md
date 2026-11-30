@@ -4,8 +4,8 @@
 
 这里存放本地三维模型版演示页面 `index.html` 和控制面板脚本 `demo-official.js`。SDK 参数和控制面板设置与 `demo/` 保持一致，额外的模型面板用于加载本地 3D Tiles：`Cesium3DTileset.fromUrl` 直接请求
 
-- `http://127.0.0.1:8080/Chengdubaimo/tileset.json`
-- `http://127.0.0.1:8080/cyy-new-gauss/tileset.json`
+- `http://127.0.0.1:8080/baimo/tileset.json`
+- `http://127.0.0.1:8080/gauss/tileset.json`
 
 Demo 使用公开 SDK 入口 `src/index.ts`；此目录不进入 npm 包。主演示入口 `demo/` 与 `pnpm dev` 保持不变。
 
@@ -18,7 +18,7 @@ pnpm install --frozen-lockfile
 pnpm dev:demo2
 ```
 
-打开 Vite 输出的地址，通常是 [http://localhost:3001/](http://localhost:3001/)。模型面板会显示两个本地模型，加载完成后点击按钮即可切换对应模型的显示与隐藏（只改 `tileset.show`，不重新请求瓦片）；`cyy-new-gauss` 使用高斯泼溅扩展，需要支持 `KHR_gaussian_splatting` 的 Cesium 版本（当前锁定版本已支持）。
+打开 Vite 输出的地址，通常是 [http://localhost:3001/](http://localhost:3001/)。模型面板会显示两个本地模型，加载完成后点击按钮即可切换对应模型的显示与隐藏（只改 `tileset.show`，不重新请求瓦片）；`gauss` 使用高斯泼溅扩展，需要支持 `KHR_gaussian_splatting` 的 Cesium 版本（当前锁定版本已支持）。
 
 不配置服务凭据也可以运行，默认使用本地 NaturalEarthII 底图和椭球地形。主演示 `demo/` 仍通过 `pnpm dev` 在 3000 端口启动。
 
