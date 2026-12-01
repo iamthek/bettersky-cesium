@@ -36,6 +36,8 @@ pnpm add bettersky-cesium@1.1.3 cesium@1.147.0
 
 接入项目已使用兼容的 Cesium 版本时，安装 `bettersky-cesium@1.1.3` 并保留已验证的锁文件即可。BetterSky 与应用共用 Cesium，three（`>=0.160.1`）会自动安装。详见[兼容性说明](https://github.com/iamthek/bettersky-cesium/blob/main/BetterSky.README.zh-CN.md#兼容性与部署)。
 
+当前源码构建的 SDK 已于 2026-12-01 通过 three `0.160.1` 和 `0.187.0` 的 npm、pnpm 接入测试，依赖声明范围为 `>=0.160.1`。后续版本可使用[three.js 复验命令](SDK_PUBLISH_PLAN.md#复验-threejs)重新验证端点。
+
 从 0.2.0 升级时，统一使用 `BetterSky` 具名导出，把配置快捷入口改为 `betterSkyInstance.update()`，并把资源等待改为 `betterSkyInstance.loadAssets()`。完整变更见 [1.0 迁移表](https://github.com/iamthek/bettersky-cesium/blob/main/BetterSky.README.zh-CN.md#从-020-迁移)。
 
 ### 2. 准备资源

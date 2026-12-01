@@ -91,11 +91,13 @@ await import('./publish.mjs');
 }
 
 test('targeted compatibility reports cannot authorize publication even after passing acceptance', async t => {
-  const setup = await fixture(t, { scope: 'cesium-compatibility', availableFrom: 1 });
-  const result = await setup.run();
-  assert.equal(result.code, 1);
-  assert.match(result.stderr, /Publication requires a full release acceptance report/);
-  assert.deepEqual(await setup.calls(), []);
+  for (const scope of ['cesium-compatibility', 'three-compatibility']) {
+    const setup = await fixture(t, { scope, availableFrom: 1 });
+    const result = await setup.run();
+    assert.equal(result.code, 1);
+    assert.match(result.stderr, /Publication requires a full release acceptance report/);
+    assert.deepEqual(await setup.calls(), []);
+  }
 });
 
 test('an accepted upload can become visible after several polls and requires matching registry bytes', async t => {

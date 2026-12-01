@@ -416,6 +416,8 @@ Exposure and cloud fill lighting adjust brightness; density, layer thickness, an
 
 ### Compatibility and deployment
 
+BetterSky declares three `>=0.160.1` as a runtime dependency. On 2026-12-01, the current source build passed integration tests at `0.160.1` and `0.187.0`, the npm latest stable version on that date. Both endpoints passed npm and pnpm installation, TypeScript checks, production builds, resource decoding, WebGL rendering, option updates, resizing, and disposal/recreation. The test matrix used Cesium `1.142.0` with engine `26.0.0` and widgets `16.0.0`. Use `verify:sdk --three latest --serve` or specify an exact three version for subsequent checks. See the [verification workflow](SDK_PUBLISH_PLAN.md#复验-threejs).
+
 Cesium resolves `@cesium/engine` and `@cesium/widgets` as separate dependencies. Check the versions in your application's lockfile when upgrading.
 
 | Cesium | engine / widgets | Result |

@@ -36,6 +36,8 @@ pnpm add bettersky-cesium@1.1.3 cesium@1.147.0
 
 If your application already uses a compatible Cesium version, install `bettersky-cesium@1.1.3` and keep your verified lockfile. BetterSky shares your application's Cesium dependency and installs three (`>=0.160.1`) automatically. See the [compatibility notes](https://github.com/iamthek/bettersky-cesium/blob/main/BetterSky.README.md#compatibility-and-deployment).
 
+The current source build passed npm and pnpm integration tests with three `0.160.1` and `0.187.0` on 2026-12-01. The declared dependency range is `>=0.160.1`. Repeat the endpoint checks for future releases with the [three.js verification command](https://github.com/iamthek/bettersky-cesium/blob/main/SDK_PUBLISH_PLAN.md#复验-threejs).
+
 Upgrading from 0.2.0? Use the named `BetterSky` export, replace the configuration shortcuts with `betterSkyInstance.update()`, and migrate asset waits to `betterSkyInstance.loadAssets()`. The [1.0 migration table](https://github.com/iamthek/bettersky-cesium/blob/main/BetterSky.README.md#migration-from-020) lists every breaking change.
 
 ### 2. Prepare assets

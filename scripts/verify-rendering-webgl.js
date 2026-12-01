@@ -7,6 +7,7 @@ import positionSource from '../Library/shaders/hbao/reconstructPosition.glsl?raw
 import normalSource from '../Library/shaders/hbao/reconstructNormal.glsl?raw';
 import colorSource from '../Library/shaders/postprocess/geospatialPipeline.frag.glsl?raw';
 import sceneDepthSource from '../Library/shaders/postprocess/sceneDepth.glsl?raw';
+import aerialSource from '../Library/shaders/geospatial/AerialPerspectiveEffect.frag.glsl?raw';
 
 export function verifyRenderingWebGL() {
   const canvas = document.createElement('canvas');
@@ -179,8 +180,59 @@ export function verifyRenderingWebGL() {
       }
       results.push(`skyCoverage:${coverage}`);
     }
+    // Exercise the production receiver filter across every subtexel phase of a
+    // sharp Beer-shadow edge. Scanlines also cross the diagonal-tap switch.
+    const receiverStart = aerialSource.indexOf('vec2 receiverShadowTap(');
+    const receiverEnd = aerialSource.indexOf('float groundSunlight(', receiverStart);
+    if (receiverStart < 0 || receiverEnd < 0) throw new Error('Receiver shadow filter missing');
+    const receiverProgram = program(`
+      uniform highp sampler2DArray shadowBuffer;
+      uniform float testDistance;
+      in vec2 v_textureCoordinates;
+      vec2 getShadowUv(vec3 position, int cascade) { return position.xy; }
+      ${aerialSource.slice(receiverStart, receiverEnd)}
+      void main() {
+        float light = receiverSunlight(vec3(v_textureCoordinates, 0.0), testDistance, 0);
+        out_FragColor = vec4(light, light, light, 1.0);
+      }
+    `);
+    const shadow = keep(gl.createTexture(), gl.deleteTexture);
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_2D_ARRAY, shadow);
+    gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+    gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+    const shadowPixels = new Float32Array(8 * 8 * 4);
+    for (let i = 0; i < 64; i++) {
+      shadowPixels[i * 4 + 1] = 10;
+      shadowPixels[i * 4 + 2] = i % 8 < 4 ? 10 : 0;
+    }
+    gl.texImage3D(gl.TEXTURE_2D_ARRAY, 0, gl.RGBA32F, 8, 8, 1, 0, gl.RGBA, gl.FLOAT, shadowPixels);
+    target(512, 32);
+    const receiverUniform = uniforms(receiverProgram, frustum, 512, 32);
+    receiverUniform('shadowBuffer', 'uniform1i', 0);
+    receiverUniform('testDistance', 'uniform1f', 1);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+    const receiverPixels = new Float32Array(512 * 32 * 4);
+    gl.readPixels(0, 0, 512, 32, gl.RGBA, gl.FLOAT, receiverPixels);
+    if (gl.getError() !== gl.NO_ERROR) throw new Error('Receiver shadow WebGL error');
+    for (let y = 0; y < 32; y++) {
+      const row = y * 512 * 4;
+      close(receiverPixels[row], Math.exp(-10), 1e-6, 'uniform shadow interior');
+      close(receiverPixels[row + 511 * 4], 1, 1e-6, 'uniform sunlight interior');
+      for (let x = 1; x < 512; x++) {
+        const step = receiverPixels[row + x * 4] - receiverPixels[row + (x - 1) * 4];
+        if (!Number.isFinite(step) || step < -1e-6 || step > 0.02) {
+          throw new Error(`Receiver shadow edge discontinuity at ${x},${y}: ${step}`);
+        }
+      }
+    }
+    receiverUniform('testDistance', 'uniform1f', 0);
+    const clearReceiver = pixel(256, 16);
+    close(clearReceiver[0], 1, 1e-6, 'unoccluded receiver');
+    results.push('receiverShadow:continuousEdge', 'receiverShadow:constantInteriors', 'receiverShadow:unoccluded');
     return { passed: results.length, checks: ['production depth reconstruction', 'production plane normals',
-      'all tone-map modes preserve native colors and black', 'depthless foreground coverage over sky'] };
+      'all tone-map modes preserve native colors and black', 'depthless foreground coverage over sky',
+      'production receiver shadows have continuous edges and preserve uniform interiors'] };
   } finally {
     resources.reverse().forEach(destroy => destroy());
     gl.getExtension('WEBGL_lose_context')?.loseContext();

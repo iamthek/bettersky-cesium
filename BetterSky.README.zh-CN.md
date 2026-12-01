@@ -417,6 +417,8 @@ const betterSkyInstance = new BetterSky(viewer, options)
 
 ### 兼容性与部署
 
+BetterSky 的 three 运行时依赖声明范围为 `>=0.160.1`。2026-12-01 对当前源码构建的 SDK 完成接入回归，实测端点为 `0.160.1` 和当日 npm 最新稳定版 `0.187.0`。两个端点均通过 npm、pnpm 安装、TypeScript 检查、生产构建、资源解码、WebGL 渲染、参数更新、尺寸变化和销毁重建。测试矩阵使用 Cesium `1.142.0`、engine `26.0.0`、widgets `16.0.0`。后续可使用 `verify:sdk --three latest --serve`，或指定 three 的精确版本复验。完整命令见[维护流程](SDK_PUBLISH_PLAN.md#复验-threejs)。
+
 Cesium 会分别解析 `@cesium/engine` 和 `@cesium/widgets` 两个依赖。升级时请核对应用锁文件中的实际版本。
 
 | Cesium | engine / widgets | 结果 |

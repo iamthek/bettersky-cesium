@@ -69,7 +69,9 @@ async function cesiumComponents(entry) {
 }
 async function installFixture(manager, project, environment, report, reportFile, id, mode = "clean") {
   const command = manager === "npm" && mode === "frozen" ? "ci" : "install";
-  const flags = mode === "lockfile" ? [manager === "npm" ? "--package-lock-only" : "--lockfile-only"] : mode === "frozen" && manager === "pnpm" ? ["--frozen-lockfile"] : [];
+  // Frozen fixtures reuse the lock generated and hashed immediately above the
+  // install call. Rechecking its registry policies can refetch every manifest.
+  const flags = mode === "lockfile" ? [manager === "npm" ? "--package-lock-only" : "--lockfile-only"] : mode === "frozen" && manager === "pnpm" ? ["--frozen-lockfile", "--trust-lockfile"] : [];
   for (let attempt = 1; ; attempt++) {
     try {
       await runPackageManager(manager, [command, ...flags, "--ignore-scripts", "--registry=" + officialRegistry, ...(manager === "npm" ? ["--no-audit", "--no-fund", "--prefer-offline", "--maxsockets=1", "--fetch-retries=4", "--fetch-retry-mintimeout=1000", "--fetch-retry-maxtimeout=15000", "--fetch-timeout=60000"] : [])], { cwd: project, env: environment });
@@ -305,6 +307,10 @@ async function verify(options) {
     throw new Error("--cesium requires an exact version, for example 1.147.0");
   }
   assert.ok(!(options.cesium && options["registry-smoke"]), "Use either --cesium or --registry-smoke");
+  if (options.three !== undefined) {
+    assert.ok(options.three === "latest" || /^\d+\.\d+\.\d+$/.test(options.three), "--three requires latest or an exact version");
+    assert.ok(!options.cesium && !options["registry-smoke"], "--three selects a standalone compatibility matrix");
+  }
   const tarball = resolve(options.tarball);
   const inspected = await inspectTarball(tarball);
   const assets = await readAssetManifest();
@@ -321,56 +327,64 @@ async function verify(options) {
   assert.ok(!inside(realRepository, await realpath(reportDirectory)), "Report junction points into the repository");
   const work = await mkdtemp(join(workParent, "run-"));
   const realWork = await realpath(work);
-  const reportSuffix = options.cesium ? "-cesium-" + options.cesium : options["registry-smoke"] ? "-registry-smoke" : "-acceptance";
+  const reportSuffix = options.three ? "-three-" + options.three : options.cesium ? "-cesium-" + options.cesium : options["registry-smoke"] ? "-registry-smoke" : "-acceptance";
   const reportFile = join(reportDirectory, inspected.manifest.name + "-" + inspected.manifest.version + reportSuffix + ".json");
   const report = {
     schemaVersion: 1, status: "pending", startedAt: new Date().toISOString(),
-    scope: options.cesium ? "cesium-compatibility" : options["registry-smoke"] ? "registry-smoke" : "release",
+    scope: options.three ? "three-compatibility" : options.cesium ? "cesium-compatibility" : options["registry-smoke"] ? "registry-smoke" : "release",
     artifact: { path: tarball, name: inspected.manifest.name, version: inspected.manifest.version, sha256: inspected.sha256 },
     automatic: { status: "pending", matrix: [], upstreamProbes: [], texture3d: {} }, browser: { status: "pending", results: {} },
     fixtures: [], expectedAssets: assets.assets.map(asset => asset.path), workspace: work, cleanup: "pending",
   };
   const servers = [];
   const requests = new Map();
-  const environment = { ...process.env, npm_config_cache: join(work, "npm-cache") };
+  const npmCache = options.three && process.env.npm_config_cache ? resolve(process.env.npm_config_cache) : join(work, "npm-cache");
+  const pnpmStore = options.three && process.env.PNPM_CONFIG_STORE_DIR ? resolve(process.env.PNPM_CONFIG_STORE_DIR) : join(work, "pnpm-store");
+  const environment = { ...process.env, npm_config_cache: npmCache };
   try {
     const rootManifest = await readJson(join(repoRoot, "package.json"));
     const require = createRequire(join(repoRoot, "package.json"));
     const viteVersion = require("vite/package.json").version;
-    const [currentCesium, currentThree] = await Promise.all([options.cesium || latest("cesium"), latest("three")]);
     const staticCopyVersion = rootManifest.devDependencies["vite-plugin-static-copy"];
     const minimumCesium = rootManifest.dependencies.cesium.match(/^>=\s*(\d+\.\d+\.\d+)$/)?.[1];
     const minimumThree = rootManifest.dependencies.three.match(/^>=\s*(\d+\.\d+\.\d+)$/)?.[1];
     assert.ok(minimumCesium && minimumThree, "Explicit minimum runtime dependency versions are required");
+    const [currentCesium, currentThree] = await Promise.all([
+      options.three ? minimumCesium : options.cesium || latest("cesium"),
+      options.three && options.three !== "latest" ? options.three : latest("three"),
+    ]);
+    if (options.three) {
+      assert.ok(currentThree.localeCompare(minimumThree, "en", { numeric: true }) >= 0, "three version below supported minimum");
+    }
     const versions = {
-      cesium: options.cesium || options["registry-smoke"] ? [currentCesium] : [minimumCesium, currentCesium],
-      three: options["registry-smoke"] ? [currentThree] : [minimumThree, currentThree],
+      cesium: options.three || options.cesium || options["registry-smoke"] ? [currentCesium] : [minimumCesium, currentCesium],
+      three: options["registry-smoke"] ? [currentThree] : [...new Set([minimumThree, currentThree])],
     };
     const typescriptManifest = await readJson(require.resolve("typescript/package.json"));
     assert.equal(typescriptManifest.version, rootManifest.devDependencies.typescript, "Installed TypeScript must match the exact development dependency");
     const typescriptPlatform = typescriptPlatformDependency(typescriptManifest);
     report.versions = { ...versions, registry: officialRegistry, registryCheckedAt: new Date().toISOString(), vite: viteVersion, staticCopy: staticCopyVersion, typescript: typescriptManifest.version, typescriptPlatform, node: process.version, packageManager: rootManifest.packageManager };
-    if (!options["registry-smoke"] && versions.cesium.includes(minimumCesium) && compatibleCesiumComponents[minimumCesium]) await probeCleanCesium(work, minimumCesium, viteVersion, environment, report, reportFile);
+    if (!options.three && !options["registry-smoke"] && versions.cesium.includes(minimumCesium) && compatibleCesiumComponents[minimumCesium]) await probeCleanCesium(work, minimumCesium, viteVersion, environment, report, reportFile);
     for (const manager of ["npm", "pnpm"]) {
       for (const cesiumVersion of [...new Set(versions.cesium)]) {
         for (const threeVersion of [...new Set(versions.three)]) {
           const id = manager + "-cesium" + cesiumVersion + "-three" + threeVersion;
           const project = join(work, id);
           await mkdir(project, { recursive: true });
-          const controlsThreeVersion = threeVersion !== currentThree;
+          const controlsThreeVersion = threeVersion !== currentThree || Boolean(options.three && options.three !== "latest");
           const dependencies = { "bettersky-cesium": options["registry-smoke"] ? inspected.manifest.version : "file:" + tarball.replaceAll("\\", "/"), cesium: cesiumVersion };
           const componentPins = compatibleCesiumComponents[cesiumVersion];
           if (componentPins) Object.assign(dependencies, componentPins);
           if (controlsThreeVersion) dependencies.three = threeVersion;
           const manifest = { name: "bettersky-acceptance-fixture", private: true, type: "module", dependencies, devDependencies: { vite: viteVersion, typescript: typescriptManifest.version, [typescriptPlatform.name]: typescriptPlatform.version, "vite-plugin-static-copy": staticCopyVersion } };
-          // Only the lower-three compatibility case needs test-only version control.
+          // Explicit and lower-bound cases pin three only inside the consumer fixture.
           // Default-consumer cases have no overrides and let the SDK install three itself.
           if (manager === "npm" && controlsThreeVersion) manifest.overrides = { three: threeVersion };
           await writeJson(join(project, "package.json"), manifest);
           await writeFile(join(project, ".npmrc"), "@cesium:registry=" + officialRegistry + "/\n");
           if (manager === "pnpm") {
             await writeFile(join(project, "pnpm-workspace.yaml"), (controlsThreeVersion ? "overrides:\n  three: " + JSON.stringify(threeVersion) + "\n" : "") +
-              "storeDir: " + JSON.stringify(join(work, "pnpm-store").replaceAll("\\", "/")) + "\n");
+              "storeDir: " + JSON.stringify(pnpmStore.replaceAll("\\", "/")) + "\n");
           }
           console.log("Install " + id);
           const installStrategy = { mode: componentPins ? "locked-compatible-components" : "clean-install", cesiumComponentPins: componentPins || {}, threeOverride: controlsThreeVersion ? threeVersion : null, typescriptPlatform };
@@ -380,7 +394,7 @@ async function verify(options) {
             const lockHash = sha256(await readFile(join(project, lockfile)));
             await installFixture(manager, project, environment, report, reportFile, id, "frozen");
             assert.equal(sha256(await readFile(join(project, lockfile))), lockHash, "Frozen install changed the compatible fixture lock");
-            installStrategy.lockfile = { file: lockfile, sha256: lockHash, verifiedBy: manager === "npm" ? "npm ci" : "pnpm install --frozen-lockfile" };
+            installStrategy.lockfile = { file: lockfile, sha256: lockHash, verifiedBy: manager === "npm" ? "npm ci" : "pnpm install --frozen-lockfile --trust-lockfile" };
           } else {
             await installFixture(manager, project, environment, report, reportFile, id);
           }
@@ -431,7 +445,7 @@ async function verify(options) {
           // them outside the public asset root, matching the documented recommendation.
           for (const file of ["LICENSE", "NOTICE", "THIRD_PARTY_NOTICES.md"]) await cp(join(sdkRoot, file), join(project, "licenses", file));
           const cases = [{ suffix: "root", base: "/", assetsBase: "/cesium/" }];
-          if (!options["registry-smoke"] && manager === "npm" && cesiumVersion === versions.cesium[0] && threeVersion === versions.three[0]) {
+          if (!options.three && !options["registry-smoke"] && manager === "npm" && cesiumVersion === versions.cesium[0] && threeVersion === versions.three[0]) {
             cases.push({ suffix: "subpath", base: "/app/", assetsBase: "/app/cesium/" }, { suffix: "custom-assets", base: "/", assetsBase: "/vendor/cesium/" }, { suffix: "source-baseline", base: "/", assetsBase: "/cesium/" });
           }
           for (const variant of cases) {
@@ -498,9 +512,14 @@ async function verify(options) {
     assert.equal((await lstat(work)).isSymbolicLink(), false);
     await rm(work, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
     finalReport.cleanup = "passed";
-    if (options["registry-smoke"] && finalReport.automatic.status === "passed" && finalReport.browser.status === "passed") {
+    if ((options.three || options["registry-smoke"]) && finalReport.automatic.status === "passed" && finalReport.browser.status === "passed") {
       finalReport.status = "passed";
       finalReport.completedAt = new Date().toISOString();
+    }
+    if (options.three && options.serve && finalReport.status !== "passed") {
+      finalReport.status = "failed";
+      finalReport.failure ??= "One or more three.js browser fixtures failed or were not run.";
+      process.exitCode = 1;
     }
     await writeJson(reportFile, finalReport);
     console.log("Cleaned acceptance workspace: " + work);
@@ -508,7 +527,7 @@ async function verify(options) {
 }
 
 const options = argumentsOf(process.argv.slice(2));
-if (options.help) console.log("verify:sdk --tarball <file> [--cesium <exact-version>] [--work-dir <outside-repo>] [--report-dir <outside-repo>] [--serve]\nverify:sdk --finalize --report <file> --evidence <browser-review.json>");
+if (options.help) console.log("verify:sdk --tarball <file> [--cesium <exact-version> | --three latest|<exact-version>] [--work-dir <outside-repo>] [--report-dir <outside-repo>] [--serve]\nverify:sdk --finalize --report <file> --evidence <browser-review.json>");
 else {
   try {
     if (options.refresh) await refreshFixtures(options);

@@ -533,22 +533,6 @@ vec3 getCascadeBlend(
   return vec3(float(nextIndex), float(prevIndex), alpha);
 }
 
-// Reference: https://advances.realtimerendering.com/s2014/index.html#_NEXT_GENERATION_POST
-
-float interleavedGradientNoise(const vec2 coord) {
-  const vec3 magic = vec3(0.06711056, 0.00583715, 52.9829189);
-  return fract(magic.z * fract(dot(coord, magic.xy)));
-}
-
-// Reference: https://www.gamedev.net/tutorials/programming/graphics/contact-hardening-soft-shadows-made-fast-r4906/
-
-vec2 vogelDisk(const int index, const int sampleCount, const float phi) {
-  const float goldenAngle = 2.39996322972865332;
-  float r = sqrt(float(index) + 0.5) / sqrt(float(sampleCount));
-  float theta = float(index) * goldenAngle + phi;
-  return r * vec2(cos(theta), sin(theta));
-}
-
 #endif // HAS_SHADOW
 uniform vec3 u_solar_irradiance;
 uniform float u_sun_angular_radius;
@@ -1251,10 +1235,8 @@ uniform sampler2D overlayBuffer;
 uniform sampler2DArray shadowBuffer;
 uniform vec2 shadowIntervals[SHADOW_CASCADE_COUNT];
 uniform mat4 shadowMatrices[SHADOW_CASCADE_COUNT];
-uniform mat4 inverseShadowMatrices[SHADOW_CASCADE_COUNT];
 uniform float shadowFar;
 uniform float shadowTopHeight;
-uniform float shadowRadius;
 uniform sampler3D stbnTexture;
 uniform int frame;
 #endif // HAS_SHADOW
@@ -1367,236 +1349,46 @@ float getDistanceToShadowTop(const vec3 positionECEF) {
   );
 }
 
-float readShadowOpticalDepth(const vec2 uv, const float distanceToTop, const int cascadeIndex) {
-  // r: frontDepth, g: meanExtinction, b: maxOpticalDepth, a: maxOpticalDepthTail
-  vec4 shadow = texture(shadowBuffer, vec3(uv, float(cascadeIndex)));
-  // Omit adding maxOpticalDepthTail to avoid pronounced aliasing. Ground
-  // shadow will be attenuated by inscatter anyways.
-  return min(shadow.b, shadow.g * max(0.0, distanceToTop - shadow.r));
+// Decode each Beer shadow texel before filtering the light reaching a receiver.
+vec2 receiverShadowTap(ivec2 center, ivec2 offset, vec2 fraction, ivec2 limit, int cascade, float distanceToTop) {
+  vec2 delta = vec2(offset) - fraction;
+  float weight = max(1.0 - 0.5 * dot(delta, delta), 0.0);
+  weight *= weight;
+  vec4 shadow = texelFetch(shadowBuffer, ivec3(clamp(center + offset, ivec2(0), limit), cascade), 0);
+  float depth = min(shadow.b, shadow.g * max(0.0, distanceToTop - shadow.r));
+  return vec2(exp(-max(depth, 0.0)) * weight, weight);
 }
 
-float sampleShadowOpticalDepthPCF(
-  const vec3 worldPosition,
-  const float distanceToTop,
-  const float radius,
-  const int cascadeIndex
-) {
-  vec2 uv = getShadowUv(worldPosition, cascadeIndex);
-  if (uv.x < 0.0 || uv.x > 1.0 || uv.y < 0.0 || uv.y > 1.0) {
-    return 0.0;
-  }
-
-  vec2 texelSize = vec2(1.0) / vec2(textureSize(shadowBuffer, 0).xy);
-  float sum = 0.0;
-  // A fixed disk avoids screen-space noise crawling as the camera moves.
-  vec2 offset;
-  
-    #if 0 < SHADOW_SAMPLE_COUNT
-    offset = vogelDisk(
-      0,
-      SHADOW_SAMPLE_COUNT,
-      0.0
-    );
-    sum += exp(-max(readShadowOpticalDepth(uv + offset * radius * texelSize, distanceToTop, cascadeIndex), 0.0));
-    #endif // 0 < SHADOW_SAMPLE_COUNT
-  
-    #if 1 < SHADOW_SAMPLE_COUNT
-    offset = vogelDisk(
-      1,
-      SHADOW_SAMPLE_COUNT,
-      0.0
-    );
-    sum += exp(-max(readShadowOpticalDepth(uv + offset * radius * texelSize, distanceToTop, cascadeIndex), 0.0));
-    #endif // 1 < SHADOW_SAMPLE_COUNT
-  
-    #if 2 < SHADOW_SAMPLE_COUNT
-    offset = vogelDisk(
-      2,
-      SHADOW_SAMPLE_COUNT,
-      0.0
-    );
-    sum += exp(-max(readShadowOpticalDepth(uv + offset * radius * texelSize, distanceToTop, cascadeIndex), 0.0));
-    #endif // 2 < SHADOW_SAMPLE_COUNT
-  
-    #if 3 < SHADOW_SAMPLE_COUNT
-    offset = vogelDisk(
-      3,
-      SHADOW_SAMPLE_COUNT,
-      0.0
-    );
-    sum += exp(-max(readShadowOpticalDepth(uv + offset * radius * texelSize, distanceToTop, cascadeIndex), 0.0));
-    #endif // 3 < SHADOW_SAMPLE_COUNT
-  
-    #if 4 < SHADOW_SAMPLE_COUNT
-    offset = vogelDisk(
-      4,
-      SHADOW_SAMPLE_COUNT,
-      0.0
-    );
-    sum += exp(-max(readShadowOpticalDepth(uv + offset * radius * texelSize, distanceToTop, cascadeIndex), 0.0));
-    #endif // 4 < SHADOW_SAMPLE_COUNT
-  
-    #if 5 < SHADOW_SAMPLE_COUNT
-    offset = vogelDisk(
-      5,
-      SHADOW_SAMPLE_COUNT,
-      0.0
-    );
-    sum += exp(-max(readShadowOpticalDepth(uv + offset * radius * texelSize, distanceToTop, cascadeIndex), 0.0));
-    #endif // 5 < SHADOW_SAMPLE_COUNT
-  
-    #if 6 < SHADOW_SAMPLE_COUNT
-    offset = vogelDisk(
-      6,
-      SHADOW_SAMPLE_COUNT,
-      0.0
-    );
-    sum += exp(-max(readShadowOpticalDepth(uv + offset * radius * texelSize, distanceToTop, cascadeIndex), 0.0));
-    #endif // 6 < SHADOW_SAMPLE_COUNT
-  
-    #if 7 < SHADOW_SAMPLE_COUNT
-    offset = vogelDisk(
-      7,
-      SHADOW_SAMPLE_COUNT,
-      0.0
-    );
-    sum += exp(-max(readShadowOpticalDepth(uv + offset * radius * texelSize, distanceToTop, cascadeIndex), 0.0));
-    #endif // 7 < SHADOW_SAMPLE_COUNT
-  
-    #if 8 < SHADOW_SAMPLE_COUNT
-    offset = vogelDisk(
-      8,
-      SHADOW_SAMPLE_COUNT,
-      0.0
-    );
-    sum += exp(-max(readShadowOpticalDepth(uv + offset * radius * texelSize, distanceToTop, cascadeIndex), 0.0));
-    #endif // 8 < SHADOW_SAMPLE_COUNT
-  
-    #if 9 < SHADOW_SAMPLE_COUNT
-    offset = vogelDisk(
-      9,
-      SHADOW_SAMPLE_COUNT,
-      0.0
-    );
-    sum += exp(-max(readShadowOpticalDepth(uv + offset * radius * texelSize, distanceToTop, cascadeIndex), 0.0));
-    #endif // 9 < SHADOW_SAMPLE_COUNT
-  
-    #if 10 < SHADOW_SAMPLE_COUNT
-    offset = vogelDisk(
-      10,
-      SHADOW_SAMPLE_COUNT,
-      0.0
-    );
-    sum += exp(-max(readShadowOpticalDepth(uv + offset * radius * texelSize, distanceToTop, cascadeIndex), 0.0));
-    #endif // 10 < SHADOW_SAMPLE_COUNT
-  
-    #if 11 < SHADOW_SAMPLE_COUNT
-    offset = vogelDisk(
-      11,
-      SHADOW_SAMPLE_COUNT,
-      0.0
-    );
-    sum += exp(-max(readShadowOpticalDepth(uv + offset * radius * texelSize, distanceToTop, cascadeIndex), 0.0));
-    #endif // 11 < SHADOW_SAMPLE_COUNT
-  
-    #if 12 < SHADOW_SAMPLE_COUNT
-    offset = vogelDisk(
-      12,
-      SHADOW_SAMPLE_COUNT,
-      0.0
-    );
-    sum += exp(-max(readShadowOpticalDepth(uv + offset * radius * texelSize, distanceToTop, cascadeIndex), 0.0));
-    #endif // 12 < SHADOW_SAMPLE_COUNT
-  
-    #if 13 < SHADOW_SAMPLE_COUNT
-    offset = vogelDisk(
-      13,
-      SHADOW_SAMPLE_COUNT,
-      0.0
-    );
-    sum += exp(-max(readShadowOpticalDepth(uv + offset * radius * texelSize, distanceToTop, cascadeIndex), 0.0));
-    #endif // 13 < SHADOW_SAMPLE_COUNT
-  
-    #if 14 < SHADOW_SAMPLE_COUNT
-    offset = vogelDisk(
-      14,
-      SHADOW_SAMPLE_COUNT,
-      0.0
-    );
-    sum += exp(-max(readShadowOpticalDepth(uv + offset * radius * texelSize, distanceToTop, cascadeIndex), 0.0));
-    #endif // 14 < SHADOW_SAMPLE_COUNT
-  
-    #if 15 < SHADOW_SAMPLE_COUNT
-    offset = vogelDisk(
-      15,
-      SHADOW_SAMPLE_COUNT,
-      0.0
-    );
-    sum += exp(-max(readShadowOpticalDepth(uv + offset * radius * texelSize, distanceToTop, cascadeIndex), 0.0));
-    #endif // 15 < SHADOW_SAMPLE_COUNT
-  
-  // Filter transmitted light: averaging optical depth makes mixed edge samples nearly black.
-  return -log(max(sum / float(SHADOW_SAMPLE_COUNT), 1e-6));
+float receiverSunlight(vec3 worldPosition, float distanceToTop, int cascade) {
+  if (cascade < 0) return 1.0;
+  vec2 uv = getShadowUv(worldPosition, cascade);
+  if (any(lessThan(uv, vec2(0.0))) || any(greaterThan(uv, vec2(1.0)))) return 1.0;
+  ivec2 size = textureSize(shadowBuffer, 0).xy;
+  vec2 grid = uv * vec2(size);
+  ivec2 center = ivec2(floor(grid));
+  vec2 fraction = fract(grid) - 0.5;
+  ivec2 quadrant = ivec2(mix(vec2(-1), vec2(1), greaterThanEqual(fraction, vec2(0))));
+  // The other two diagonals are outside the kernel's sqrt(2)-texel support.
+  ivec2 secondDiagonal = quadrant * (abs(fraction.x) >= abs(fraction.y) ? ivec2(1, -1) : ivec2(-1, 1));
+  ivec2 limit = size - 1;
+  vec2 sum = receiverShadowTap(center, ivec2(0), fraction, limit, cascade, distanceToTop);
+  sum += receiverShadowTap(center, ivec2(1,0), fraction, limit, cascade, distanceToTop);
+  sum += receiverShadowTap(center, ivec2(-1,0), fraction, limit, cascade, distanceToTop);
+  sum += receiverShadowTap(center, ivec2(0,1), fraction, limit, cascade, distanceToTop);
+  sum += receiverShadowTap(center, ivec2(0,-1), fraction, limit, cascade, distanceToTop);
+  sum += receiverShadowTap(center, quadrant, fraction, limit, cascade, distanceToTop);
+  sum += receiverShadowTap(center, secondDiagonal, fraction, limit, cascade, distanceToTop);
+  return sum.x / sum.y;
 }
 
-float sampleShadowOpticalDepth(
-  const vec3 worldPosition,
-  const vec3 positionECEF,
-  const float radius
-) {
+float groundSunlight(vec3 worldPosition, vec3 positionECEF) {
   float distanceToTop = getDistanceToShadowTop(positionECEF);
-  if (distanceToTop <= 0.0) {
-    return 0.0;
-  }
-  // Ground shading has no temporal resolve: blend cascades instead of
-  // randomly switching between their different shadow resolutions each frame.
-  vec3 cascadeBlend = getCascadeBlend(
-    viewMatrix, worldPosition, shadowIntervals, cameraNear, shadowFar
-  );
-  int nextIndex = int(cascadeBlend.x);
-  int prevIndex = int(cascadeBlend.y);
-  float alpha = cascadeBlend.z;
-  float nextDepth = nextIndex >= 0 && alpha > 0.0
-    ? sampleShadowOpticalDepthPCF(worldPosition, distanceToTop, radius, nextIndex)
-    : 0.0;
-  if (alpha >= 1.0) return nextDepth;
-  float prevDepth = prevIndex >= 0
-    ? sampleShadowOpticalDepthPCF(worldPosition, distanceToTop, radius, prevIndex)
-    : 0.0;
-  // Blend transmitted light, then return optical depth to the lighting pass.
-  return -log(max(mix(exp(-prevDepth), exp(-nextDepth), alpha), 1e-6));
-}
-
-float getShadowRadius(const vec3 worldPosition) {
-  vec4 clip = shadowMatrices[0] * vec4(worldPosition, 1.0);
-  clip /= clip.w;
-
-  // Offset by 1px in each direction in shadow's clip coordinates.
-  vec2 shadowSize = vec2(textureSize(shadowBuffer, 0));
-  vec3 offset = vec3(2.0 / shadowSize, 0.0);
-  vec4 clipX = clip + offset.xzzz;
-  vec4 clipY = clip + offset.zyzz;
-
-  // Convert back to world space.
-  vec4 worldX = inverseShadowMatrices[0] * clipX;
-  vec4 worldY = inverseShadowMatrices[0] * clipY;
-
-  // Project into the main camera's clip space.
-  mat4 viewProjectionMatrix = projectionMatrix * viewMatrix;
-  vec4 projected = viewProjectionMatrix * vec4(worldPosition, 1.0);
-  vec4 projectedX = viewProjectionMatrix * worldX;
-  vec4 projectedY = viewProjectionMatrix * worldY;
-  projected /= projected.w;
-  projectedX /= projectedX.w;
-  projectedY /= projectedY.w;
-
-  // Take the mean of pixel sizes.
-  vec2 center = (projected.xy * 0.5 + 0.5) * resolution;
-  vec2 offsetX = (projectedX.xy * 0.5 + 0.5) * resolution;
-  vec2 offsetY = (projectedY.xy * 0.5 + 0.5) * resolution;
-  float size = max(length(offsetX - center), length(offsetY - center));
-
-  return remapClamped(size, 10.0, 50.0, 1.5, max(1.5, shadowRadius));
+  if (distanceToTop <= 0.0) return 1.0;
+  vec3 blend = getCascadeBlend(viewMatrix, worldPosition, shadowIntervals, cameraNear, shadowFar);
+  if (blend.z <= 0.0) return receiverSunlight(worldPosition, distanceToTop, int(blend.y));
+  float next = receiverSunlight(worldPosition, distanceToTop, int(blend.x));
+  if (blend.z >= 1.0) return next;
+  return mix(receiverSunlight(worldPosition, distanceToTop, int(blend.y)), next, smoothstep(0.0, 1.0, blend.z));
 }
 
 #endif // HAS_SHADOW
@@ -1780,10 +1572,8 @@ void SkyMain(in vec4 inputColor, const vec2 uv, out vec4 outputColor) {
   #endif // CORRECT_GEOMETRIC_ERROR
 
   #ifdef HAS_SHADOW
-    float radius = getShadowRadius(worldPosition);
-    float opticalDepth = cloudVisibility > 0.0 ? sampleShadowOpticalDepth(worldPosition, positionECEF, radius) * cloudVisibility : 0.0;
-    // Retain soft fill on the ground without weakening cloud self-shadow or light shafts.
-    float sunTransmittance = mix(0.3, 1.0, exp(-max(opticalDepth, 0.0)));
+    float sunlight = cloudVisibility > 0.0 ? groundSunlight(worldPosition, positionECEF) : 1.0;
+    float sunTransmittance = mix(0.3, 1.0, pow(max(sunlight, 1e-6), cloudVisibility));
   #else // HAS_SHADOW
     float sunTransmittance = 1.0;
   #endif // HAS_SHADOW

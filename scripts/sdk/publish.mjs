@@ -91,7 +91,7 @@ async function publish(options) {
   const inspected = await inspectTarball(tarball);
   const report = await readJson(resolve(options.report));
   assert.equal(report.schemaVersion, 1, "Unsupported acceptance report");
-  assert.ok(report.scope === undefined || report.scope === "release", "Publication requires a full release acceptance report; rerun verify:sdk without --cesium");
+  assert.ok(report.scope === undefined || report.scope === "release", "Publication requires a full release acceptance report; rerun verify:sdk without --cesium or --three");
   assert.equal(report.status, "passed", "Acceptance is incomplete or failed");
   assert.equal(report.artifact.name, inspected.manifest.name);
   assert.equal(report.artifact.version, inspected.manifest.version);

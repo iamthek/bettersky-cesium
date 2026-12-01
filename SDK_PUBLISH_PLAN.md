@@ -36,6 +36,18 @@ pnpm run verify:sdk --tarball "<交付目录>/bettersky-cesium-1.1.3.tgz" --cesi
 
 专项结果写入以 `-cesium-<版本>.json` 结尾的文件。正式发布使用下方的完整验收命令。
 
+### 复验 three.js
+
+运行以下命令，在仓库外用 npm 和 pnpm 分别安装同一份 SDK 压缩包。专项验收固定使用仓库的 Cesium 基线，测试 three 的最低版本与运行当日的 npm 最新稳定版。将 `latest` 换为精确版本即可复验历史组合。
+
+```bash
+pnpm run verify:sdk --tarball "<交付目录>/bettersky-cesium-1.1.3.tgz" --three latest --serve
+```
+
+打开命令输出的所有 `BROWSER` 地址，等待每个页面显示 `PASSED`，再在终端输入 `finish`。报告的 `versions` 和 `automatic.matrix` 记录实际版本和安装结果，`browser.results` 记录每个页面的 WebGL 检查。两部分都通过后更新中英文使用指南的实测端点。
+
+固定 Cesium 组件组合时，脚本先生成接入项目的锁文件并记录 SHA-256，再使用 `npm ci` 或 `pnpm install --frozen-lockfile --trust-lockfile` 安装。pnpm 复用本次生成的锁文件，安装后再次核对哈希和实际依赖版本。
+
 ### TypeScript 平台编译器
 
 TypeScript 7 的本机编译器由平台包提供，包管理器可能把该可选依赖下载失败当作成功安装。`verify:sdk` 必须从已安装的 TypeScript 元数据推导当前平台的精确包，例如 Windows x64 的 `@typescript/typescript-win32-x64`，并把它作为每个冒烟项目的显式开发依赖。
