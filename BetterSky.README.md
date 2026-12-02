@@ -10,9 +10,7 @@ This guide covers SDK integration, configuration, and usage notes.
 
 ### Version
 
-**v1.1.4 (pre-release)** smooths transitions between sunlit ground and cloud shadows. The installation examples below use the stable v1.1.3 release. See the [changelog](CHANGELOG.md).
-
-This guide describes BetterSky `1.1.3`, which now supports CesiumJS 1.147. Follow the installation and asset setup below, and use the parameter tables to customize the result. See the [changelog](CHANGELOG.md) for release history.
+**BetterSky 1.1.4** is the stable release. It smooths transitions between sunlit ground and cloud shadows and has been tested with CesiumJS 1.148.0 and three.js 0.187.0. See the [changelog](CHANGELOG.md).
 
 ### Requirements
 
@@ -33,11 +31,11 @@ Only one BetterSky instance may be active per page. Dispose of the old instance 
 Run either command in your application to get started with CesiumJS 1.147.0. If your application already uses a compatible Cesium version, keep that version and install BetterSky.
 
 ```bash
-npm install bettersky-cesium@1.1.3 cesium@1.147.0
+npm install bettersky-cesium@1.1.4 cesium@1.147.0
 ```
 
 ```bash
-pnpm add bettersky-cesium@1.1.3 cesium@1.147.0
+pnpm add bettersky-cesium@1.1.4 cesium@1.147.0
 ```
 
 The package provides the named `BetterSky` export and `dist/index.d.ts`; no separate type package is needed. The bundled declarations include Chinese field documentation for editor hints covering meanings, units, defaults, and constraints.
@@ -258,7 +256,7 @@ Cleanup failures in `dispose()` are reported as an `AggregateError`; each indepe
 
 ## Parameters
 
-The defaults below match `BetterSky.getDefaultOptions()` in version 1.1.3. All numeric values must be finite; `NaN` and infinity are invalid. All options below support `update()` except the constructor-only `hbao.denoise`. Scene and time options follow their own application rules.
+The defaults below match `BetterSky.getDefaultOptions()` in version 1.1.4. All numeric values must be finite; `NaN` and infinity are invalid. All options below support `update()` except the constructor-only `hbao.denoise`. Scene and time options follow their own application rules.
 
 ### General options
 
@@ -428,6 +426,7 @@ Cesium resolves `@cesium/engine` and `@cesium/widgets` as separate dependencies.
 | `1.142.0` | `26.4.0` / `16.3.0` | Upstream missing exports; a clean install can fail even when importing only `Cartesian2`. |
 | `1.146.0` | `26.4.0` / `16.3.0` | Verified combination. |
 | `1.147.0` | `26.5.0` / `16.3.1` | Supported in BetterSky 1.1.3. Used in the installation examples. |
+| `1.148.0` | `26.6.0` / `16.3.2` | The v1.1.4 release passed npm and pnpm installation and WebGL checks. |
 
 Keep and commit the complete lockfile. Installing the same top-level Cesium version without a lockfile can resolve different internal packages. Do not manually add engine/widgets or use overrides just to hide the incompatible combination above. This issue does not raise BetterSky's minimum Cesium version.
 
@@ -435,7 +434,7 @@ BetterSky uses Cesium renderer internals. After upgrading Cesium or three, verif
 
 Use only supported 3D perspective scenes. Dispose of the effects before switching to 2D / Columbus View. On SSR pages, initialize after client mounting. Screen-space reflections and subsurface scattering are not currently supported. Keep `systemLight: true`; `false` makes only some effects use a custom sun direction supplied through `scene.context.uniformState.sunDirectionWC2`, while clouds and cloud shadows still follow Cesium's sun. This is not a unified custom-light API.
 
-Asset requests must return the actual files, not the application's HTML fallback. Version 1.1.3 uses the Apache License 2.0; third-party materials retain their own terms. Upgrade JS and `BetterSkyAssets/` together and invalidate old caches. Include [LICENSE](LICENSE), [NOTICE](NOTICE) and [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) when distributing SDK runtime builds, and follow the complete license terms.
+Asset requests must return the actual files, not the application's HTML fallback. Version 1.1.4 uses the Apache License 2.0; third-party materials retain their own terms. Upgrade JS and `BetterSkyAssets/` together and invalidate old caches. Include [LICENSE](LICENSE), [NOTICE](NOTICE) and [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) when distributing SDK runtime builds, and follow the complete license terms.
 
 ### Troubleshooting
 

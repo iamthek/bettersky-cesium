@@ -20,21 +20,21 @@ Add rich, layered sky effects to Cesium, including volumetric clouds, volumetric
 
 Use a browser application with Cesium `>=1.142.0`, WebGL 2, the required floating-point texture support, `Float16Array` and `structuredClone`. BetterSky supports a 3D globe with a perspective camera and one active instance per page. See the [guide](https://github.com/iamthek/bettersky-cesium/blob/main/BetterSky.README.md#requirements) for the full requirements.
 
-**BetterSky 1.1.4 supports CesiumJS through 1.147 and three.js through 0.187.0.**
+**BetterSky 1.1.4 is the stable release, tested with CesiumJS 1.148.0 and three.js 0.187.0.**
 
 ### 1. Install
 
 Use Node.js `>=22.17.0` when installing with CesiumJS `1.147.0`.
 
 ```bash
-npm install bettersky-cesium@1.1.3 cesium@1.147.0
+npm install bettersky-cesium@1.1.4 cesium@1.147.0
 ```
 
 ```bash
-pnpm add bettersky-cesium@1.1.3 cesium@1.147.0
+pnpm add bettersky-cesium@1.1.4 cesium@1.147.0
 ```
 
-If your application already uses a compatible Cesium version, install `bettersky-cesium@1.1.3` and keep your verified lockfile. BetterSky shares your application's Cesium dependency and installs three (`>=0.160.1`) automatically. See the [compatibility notes](https://github.com/iamthek/bettersky-cesium/blob/main/BetterSky.README.md#compatibility-and-deployment).
+If your application already uses a compatible Cesium version, install `bettersky-cesium@1.1.4` and keep your verified lockfile. BetterSky shares your application's Cesium dependency and installs three (`>=0.160.1`) automatically. See the [compatibility notes](https://github.com/iamthek/bettersky-cesium/blob/main/BetterSky.README.md#compatibility-and-deployment).
 
 The current source build passed npm and pnpm integration tests with three `0.160.1` and `0.187.0` on 2026-12-01. The declared dependency range is `>=0.160.1`. Repeat the endpoint checks for future releases with the [three.js verification command](https://github.com/iamthek/bettersky-cesium/blob/main/SDK_PUBLISH_PLAN.md#复验-threejs).
 
@@ -75,7 +75,7 @@ betterSkyInstance.update({ coverage: 0.5 })
 
 ## License
 
-Version `1.1.3` uses the [Apache License 2.0](https://github.com/iamthek/bettersky-cesium/blob/main/LICENSE), allowing personal and commercial use, modification and redistribution under its terms. Preserve the license, [NOTICE](https://github.com/iamthek/bettersky-cesium/blob/main/NOTICE) and applicable [third-party notices](https://github.com/iamthek/bettersky-cesium/blob/main/THIRD_PARTY_NOTICES.md) when distributing the SDK. Third-party materials retain their own licenses.
+Version `1.1.4` uses the [Apache License 2.0](https://github.com/iamthek/bettersky-cesium/blob/main/LICENSE), allowing personal and commercial use, modification and redistribution under its terms. Preserve the license, [NOTICE](https://github.com/iamthek/bettersky-cesium/blob/main/NOTICE) and applicable [third-party notices](https://github.com/iamthek/bettersky-cesium/blob/main/THIRD_PARTY_NOTICES.md) when distributing the SDK. Third-party materials retain their own licenses.
 
 Contact email: [iamthek@qq.com](mailto:iamthek@qq.com).
 

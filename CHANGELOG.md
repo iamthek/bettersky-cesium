@@ -1,6 +1,6 @@
 # Changelog
 
-## [v1.1.4](https://www.npmjs.com/package/bettersky-cesium/v/1.1.4)（预发布） - 2026-12-02
+## [v1.1.4](https://www.npmjs.com/package/bettersky-cesium/v/1.1.4) - 2026-12-02
 
 - 优化地面云影，平滑过渡。
 - SDK 验收脚本支持指定 three.js 版本进行兼容性检查，并验证了v0.187.0版本。

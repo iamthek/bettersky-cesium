@@ -58,4 +58,4 @@ pnpm preview --base /bettersky-cesium/
 
 ## 调整依赖后检查
 
-仓库演示使用锁文件中的 Cesium 1.142.0。BetterSky 1.1.3 支持 CesiumJS 1.147，外部应用的安装要求见[兼容性与部署](../BetterSky.README.zh-CN.md#兼容性与部署)。
+仓库演示使用锁文件中的 Cesium 1.142.0。BetterSky 1.1.4 已验证 CesiumJS 1.148.0，外部应用的安装要求见[兼容性与部署](../BetterSky.README.zh-CN.md#兼容性与部署)。

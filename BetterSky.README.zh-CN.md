@@ -10,9 +10,7 @@
 
 ### 适用版本
 
-**v1.1.4（预发布）** 优化了地面云影过渡。下方安装示例使用稳定版 v1.1.3。详见[更新记录](CHANGELOG.md)。
-
-本文适用于 BetterSky `1.1.3`。该版本现已支持 CesiumJS 1.147。按下面步骤完成安装和资源配置，调整效果参见参数表。版本变化见[更新记录](CHANGELOG.md)。
+**BetterSky 1.1.4 正式版**改善了地面云影过渡。该版本已通过 CesiumJS 1.148.0 与 three.js 0.187.0 的接入验证。详见[更新记录](CHANGELOG.md)。
 
 ### 环境要求
 
@@ -33,11 +31,11 @@
 下方命令适用于使用 CesiumJS 1.147.0 的项目。接入项目已使用兼容的 Cesium 版本时，保留该版本并安装 BetterSky 即可。
 
 ```bash
-npm install bettersky-cesium@1.1.3 cesium@1.147.0
+npm install bettersky-cesium@1.1.4 cesium@1.147.0
 ```
 
 ```bash
-pnpm add bettersky-cesium@1.1.3 cesium@1.147.0
+pnpm add bettersky-cesium@1.1.4 cesium@1.147.0
 ```
 
 包提供 `BetterSky` 具名导出及 `dist/index.d.ts`，无需单独安装类型包。随包声明提供中文字段注释，可在编辑器中查看含义、单位、默认值和约束。
@@ -258,7 +256,7 @@ viewer.destroy() // 仅在应用也需要销毁 Viewer 时调用。
 
 ## 参数说明
 
-下列默认值对应 1.1.3 的 `BetterSky.getDefaultOptions()`。数值均须有限，`NaN` 与无穷大无效。除 `hbao.denoise` 仅构造时设置外，下列配置均支持 `update()`；场景和时间参数按各自规则生效。
+下列默认值对应 1.1.4 的 `BetterSky.getDefaultOptions()`。数值均须有限，`NaN` 与无穷大无效。除 `hbao.denoise` 仅构造时设置外，下列配置均支持 `update()`；场景和时间参数按各自规则生效。
 
 ### 通用参数
 
@@ -429,6 +427,7 @@ Cesium 会分别解析 `@cesium/engine` 和 `@cesium/widgets` 两个依赖。升
 | `1.142.0` | `26.4.0` / `16.3.0` | 上游缺失导出，干净安装后即使只导入 `Cartesian2` 也可能构建失败。 |
 | `1.146.0` | `26.4.0` / `16.3.0` | 已验证组合。 |
 | `1.147.0` | `26.5.0` / `16.3.1` | BetterSky 1.1.3 支持，安装示例采用此版本。 |
+| `1.148.0` | `26.6.0` / `16.3.2` | v1.1.4 正式包通过 npm、pnpm 安装及 WebGL 验证。 |
 
 保留并提交完整锁文件。即使 Cesium 顶层版本相同，无锁安装也可能解析到不同的内部组件。不要为了掩盖上述不兼容组合，手动添加 engine/widgets 或设置 overrides；这一问题也不意味着提高 BetterSky 的 Cesium 支持下限。
 
@@ -436,7 +435,7 @@ SDK 使用 Cesium 渲染器内部接口。升级 Cesium 或 three 后，应验�
 
 仅在受支持的三维透视场景使用，切换到 2D / Columbus View 前先销毁效果；SSR 页面应在客户端挂载后初始化。屏幕空间反射与次表面散射不属于当前支持功能。保持 `systemLight: true`；`false` 仅让部分效果采用业务写入 `scene.context.uniformState.sunDirectionWC2` 的自定义太阳方向，云和云影仍跟随 Cesium 太阳。该开关不提供统一的业务光照 API。
 
-资源请求应返回实际文件，不能被单页应用的 HTML 回退覆盖。1.1.3 采用 Apache License 2.0，第三方材料遵循各自许可。升级时同步更新 JS 与 `BetterSkyAssets/` 并刷新旧缓存。对外分发 SDK 运行产物时附带 [LICENSE](LICENSE)、[NOTICE](NOTICE) 和 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)，遵循完整许可条款。
+资源请求应返回实际文件，不能被单页应用的 HTML 回退覆盖。1.1.4 采用 Apache License 2.0，第三方材料遵循各自许可。升级时同步更新 JS 与 `BetterSkyAssets/` 并刷新旧缓存。对外分发 SDK 运行产物时附带 [LICENSE](LICENSE)、[NOTICE](NOTICE) 和 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)，遵循完整许可条款。
 
 ### 常见问题
 
