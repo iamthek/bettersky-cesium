@@ -1,5 +1,10 @@
 # Changelog
 
+## v1.1.4（预发布） - 2026-12-02
+
+- 平滑云影过渡。
+- SDK 验收脚本支持指定 three.js 版本进行兼容性检查。
+
 ## [1.1.3](https://www.npmjs.com/package/bettersky-cesium/v/1.1.3) - 2026-11-30
 
 - 支持 CesiumJS 1.147。安装示例采用 CesiumJS 1.147.0，该版本要求 Node.js `>=22.17.0`。

@@ -4,6 +4,8 @@
 
 Add rich, layered sky effects to Cesium, including volumetric clouds, volumetric lighting, lens flare and sunbeams from the Tyndall effect. BetterSky plugs into an existing, official CesiumJS Viewer and brings atmosphere, lighting and image effects together in one SDK.
 
+**v1.1.4 (pre-release)** smooths cloud shadow transitions. The installation examples below use the stable v1.1.3 release. See the [changelog](https://github.com/iamthek/bettersky-cesium/blob/main/CHANGELOG.md).
+
 **BetterSky 1.1.3 now supports CesiumJS 1.147.**
 
 [Live demo](https://iamthek.github.io/bettersky-cesium/) · [User guide & API](https://github.com/iamthek/bettersky-cesium/blob/main/BetterSky.README.md) · [npm](https://www.npmjs.com/package/bettersky-cesium)
