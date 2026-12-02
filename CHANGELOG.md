@@ -1,8 +1,9 @@
 # Changelog
 
-## 1.1.6 - 2026-12-02
+## [1.1.6](https://www.npmjs.com/package/bettersky-cesium/v/1.1.6) - 2026-12-02
 
-- 继续深度优化地面云影，现在地面的云影过渡更自然
+- 继续深度优化地面云影，现在地面的云影过渡更自然。
+- Ground cloud shadows now transition more smoothly.
 
 ## 1.1.5 - 2026-12-02
 

@@ -1,7 +1,6 @@
 uniform sampler2D u_volumetricLightBefore;
 uniform sampler2D u_volumetricLightAfter;
 uniform sampler2D u_volumetricLightDepth;
-uniform sampler2D u_volumetricLightSceneDepth;
 uniform sampler2D u_volumetricLightCloudDepth;
 uniform bool u_volumetricLightEnabled;
 uniform float u_volumetricLightMaxDistance;
@@ -15,7 +14,7 @@ uniform float u_volumetricLightLayerBottom;
 uniform float u_volumetricLightLayerTop;
 
 float volumetricLightCompositeSceneDistance(vec2 uv) {
-    float depth = texture(u_volumetricLightSceneDepth, uv).r;
+    float depth = texture(depthTexture, uv).r;
     if (!betterSkyHasDepth(depth)) return u_volumetricLightMaxDistance + 1.0;
     vec4 eye = betterSkyEyePosition(uv, depth);
     return min(length(eye.xyz / eye.w), u_volumetricLightMaxDistance + 1.0);
