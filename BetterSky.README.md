@@ -10,7 +10,7 @@ This guide covers SDK integration, configuration, and usage notes.
 
 ### Version
 
-**v1.1.4 (pre-release)** smooths cloud shadow transitions. The installation examples below use the stable v1.1.3 release. See the [changelog](CHANGELOG.md).
+**v1.1.4 (pre-release)** smooths transitions between sunlit ground and cloud shadows. The installation examples below use the stable v1.1.3 release. See the [changelog](CHANGELOG.md).
 
 This guide describes BetterSky `1.1.3`, which now supports CesiumJS 1.147. Follow the installation and asset setup below, and use the parameter tables to customize the result. See the [changelog](CHANGELOG.md) for release history.
 

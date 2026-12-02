@@ -4,10 +4,6 @@
 
 为 Cesium 加入体积云、体积光、镜头光晕、丁达尔效应等层次丰富的天空效果。BetterSky 以插件方式接入已有的官方原版 CesiumJS Viewer，将大气、光照和画面增强整合到一个 SDK 中。
 
-**v1.1.4（预发布）** 改善了云影过渡。下方安装示例使用稳定版 v1.1.3。详见[更新记录](https://github.com/iamthek/bettersky-cesium/blob/main/CHANGELOG.md)。
-
-**BetterSky 1.1.3 现已支持 CesiumJS 1.147。**
-
 [在线演示](https://iamthek.github.io/bettersky-cesium/) · [使用指南与 API](https://github.com/iamthek/bettersky-cesium/blob/main/BetterSky.README.zh-CN.md) · [npm](https://www.npmjs.com/package/bettersky-cesium)
 
 ![BetterSky 在 Cesium 演示中的云、大气与光照效果](https://raw.githubusercontent.com/iamthek/bettersky-cesium/main/docs/images/demo.png)
@@ -23,6 +19,8 @@
 ## 快速开始
 
 使用浏览器项目、Cesium `>=1.142.0`、WebGL 2，以及所需的浮点纹理能力、`Float16Array` 和 `structuredClone`。场景须为包含地球的三维透视场景，同页只允许一个活动实例。完整要求见[使用指南](https://github.com/iamthek/bettersky-cesium/blob/main/BetterSky.README.zh-CN.md#环境要求)。
+
+**BetterSky 1.1.4 现已支持到 CesiumJS 1.147和Three.js 0.187.0。**
 
 ### 1. 安装
 
