@@ -1,6 +1,6 @@
 # SDK 架构与开发说明
 
-本文介绍 BetterSky `1.1.4` 的代码如何分工，方便维护和排查问题。安装与参数说明见[使用指南](BetterSky.README.zh-CN.md)，发布步骤见[发布流程](SDK_PUBLISH_PLAN.md)。
+本文介绍 BetterSky 的代码如何分工，方便维护和排查问题。安装与参数说明见[使用指南](BetterSky.README.zh-CN.md)，发布步骤见[发布流程](SDK_PUBLISH_PLAN.md)。
 
 默认画面仍使用 ACES（9）、云覆盖度 0.34、曝光倍率 2.8；各效果默认值见使用指南。运行边界是同页一个活动实例，以及包含 Globe 的三维透视场景。
 
@@ -51,7 +51,7 @@
 
 ## 源码与 npm 包有什么区别
 
-BetterSky `1.1.4` 采用 Apache License 2.0，第三方材料保留各自许可。npm 包只包含运行所需文件。源码、已有素材与 Git 历史见 [GitHub 仓库](https://github.com/iamthek/bettersky-cesium)。
+BetterSky 采用 Apache License 2.0，第三方材料保留各自许可。npm 包只包含运行所需文件。源码、已有素材与 Git 历史见 [GitHub 仓库](https://github.com/iamthek/bettersky-cesium)。
 
 SDK 构建保留 JavaScript 和 GLSL 的压缩，移除混淆步骤，不生成 sourcemap 或 declaration map。TypeScript 从 `src/index.ts` 生成带注释的 `dist/index.d.ts`，Oxc AST 检查公开接口及参数说明。
 
@@ -61,4 +61,4 @@ npm 包根只放英文 `README.md`，中文入口链接到 GitHub，避免 npm �
 
 ## 升级依赖时注意什么
 
-仓库使用锁文件中的 Cesium 1.142.0（engine 26.0.0、widgets 16.0.0）运行基线测试。BetterSky 1.1.4 已验证 CesiumJS 1.148.0，最低依赖版本为 Cesium 1.142.0 和 three 0.160.1。安装要求和已知依赖组合见[兼容性与部署](BetterSky.README.zh-CN.md#兼容性与部署)。
+仓库使用锁文件中的 Cesium 1.142.0（engine 26.0.0、widgets 16.0.0）运行基线测试。BetterSky 兼容 CesiumJS 1.148.0，最低依赖版本为 Cesium 1.142.0 和 three 0.160.1。安装要求和已知依赖组合见[兼容性与部署](BetterSky.README.zh-CN.md#兼容性与部署)。

@@ -2,13 +2,13 @@
 
 本文说明如何准备、验证和发布一个 npm 版本。日常使用见[使用指南](BetterSky.README.zh-CN.md)，代码分工见[架构说明](SDK_ARCHITECTURE.md)。
 
-本文以 `1.1.4` 为例。发布状态以 npm registry 为准。已发布版本不能覆盖修改。
+本文以 `1.1.5` 为例。发布状态以 npm registry 为准。已发布版本不能覆盖修改。
 
 ## 发布的是什么
 
 源码仓库是 [iamthek/bettersky-cesium](https://github.com/iamthek/bettersky-cesium)，默认分支为 `main`。Demo 位于 [GitHub Pages](https://iamthek.github.io/bettersky-cesium/)。源码与 Demo 发布相互独立，npm 只发布 SDK 的运行文件。
 
-`1.1.4` 采用 Apache License 2.0。构建保留 JavaScript 和 GLSL 压缩，移除代码混淆，不生成 sourcemap 或 declaration map。源码、已有素材和 Git 历史留在仓库，不需要为了精简 npm 包而删除。
+`1.1.5` 采用 Apache License 2.0。构建保留 JavaScript 和 GLSL 压缩，移除代码混淆，不生成 sourcemap 或 declaration map。源码、已有素材和 Git 历史留在仓库，不需要为了精简 npm 包而删除。
 
 仓库根 `package.json` 保持 `private: true`，用于防止误发整个工程。`build:sdk` 会生成独立的 `.sdk-package/` 及精简元数据；发布脚本上传经过验证的准确 `.tgz`，不直接发布仓库根目录。
 
@@ -31,17 +31,17 @@ npm 和 pnpm 使用同一份 npm registry 包，不需要分开上传。
 仓库的 `pnpm test` 使用锁定的 Cesium 1.142.0。用 `--cesium` 指定精确版本，在仓库外测试新版 Cesium 的安装、类型、构建、Texture3D 和 WebGL 渲染。
 
 ```bash
-pnpm run verify:sdk --tarball "<交付目录>/bettersky-cesium-1.1.4.tgz" --cesium 1.147.0 --serve
+pnpm run verify:sdk --tarball "<交付目录>/bettersky-cesium-1.1.5.tgz" --cesium "$(npm view cesium@latest version --registry=https://registry.npmjs.org)" --serve
 ```
 
 专项结果写入以 `-cesium-<版本>.json` 结尾的文件。正式发布使用下方的完整验收命令。
 
-### 复验 three.js
+### 复验新版 three.js
 
 运行以下命令，在仓库外用 npm 和 pnpm 分别安装同一份 SDK 压缩包。专项验收固定使用仓库的 Cesium 基线，测试 three 的最低版本与运行当日的 npm 最新稳定版。将 `latest` 换为精确版本即可复验历史组合。
 
 ```bash
-pnpm run verify:sdk --tarball "<交付目录>/bettersky-cesium-1.1.4.tgz" --three latest --serve
+pnpm run verify:sdk --tarball "<交付目录>/bettersky-cesium-1.1.5.tgz" --three latest --serve
 ```
 
 打开命令输出的所有 `BROWSER` 地址，等待每个页面显示 `PASSED`，再在终端输入 `finish`。报告的 `versions` 和 `automatic.matrix` 记录实际版本和安装结果，`browser.results` 记录每个页面的 WebGL 检查。两部分都通过后更新中英文使用指南的实测端点。
@@ -55,6 +55,10 @@ TypeScript 7 的本机编译器由平台包提供，包管理器可能把该可�
 每个 fixture 在类型检查前都要核对平台包名称、版本，并实际执行 `tsc --version`。平台包缺失、版本不符或无法执行都必须使自动验收失败。由瞬时下载问题造成的缺失应重新创建 fixture 并安装，不能依赖包管理器的退出码或继续使用缓存中的旧 fixture。
 
 ## 每次发版怎么做
+
+**先定稿文档，再构建、打包和发布。** npm 展示随版本发布的英文 README。构建前审阅双语 README、指南和更新记录，确认安装示例面向当前稳定版。打包后用 `tar -xOf <包路径> package/README.md` 检查安装命令，并逐字节比对包内 README 与仓库定稿。若文档需要修改，从构建步骤重新开始，重新打包、验收并记录新哈希。
+
+正式版发布预审应显示 `tag latest`。发布后核对 registry 标签、在线包内 README 及 npm 介绍页的安装命令。
 
 1. 在根 `package.json` 更新版本，同步更新双语 README、指南与 CHANGELOG。CHANGELOG 在打包前写入最终的 npm 版本链接，发布后不再依赖额外修改。核对默认参数、公开类型、截图和文档链接。
 2. 用仓库规定的 Node.js 和 pnpm 安装锁定依赖，运行与改动有关的测试，再构建和打包。
@@ -70,7 +74,7 @@ pnpm install --frozen-lockfile
 pnpm test
 pnpm run build:sdk
 pnpm run pack:sdk --output-dir "<交付目录>"
-pnpm run verify:sdk --tarball "<交付目录>/bettersky-cesium-1.1.4.tgz" --report-dir "<交付目录>" --serve
+pnpm run verify:sdk --tarball "<交付目录>/bettersky-cesium-1.1.5.tgz" --report-dir "<交付目录>" --serve
 ```
 
 使用 `@browser` 检查验收页面，保存浏览器核查记录；需要登录时由维护者手动处理。完成后，在验收终端输入 `finish`，等待测试服务停止和临时目录清理，再汇总证据：
@@ -78,11 +82,11 @@ pnpm run verify:sdk --tarball "<交付目录>/bettersky-cesium-1.1.4.tgz" --repo
 ```bash
 pnpm run verify:sdk --finalize --report "<验收报告路径>" --evidence "<浏览器核查记录路径>"
 git add <版本文件>
-git commit -m "chore(release): publish BetterSky 1.1.4"
-git tag -a v1.1.4 -m "BetterSky for Cesium 1.1.4"
+git commit -m "chore(release): publish BetterSky 1.1.5"
+git tag -a v1.1.5 -m "BetterSky for Cesium 1.1.5"
 git status --short
-pnpm run publish:sdk --tarball "<交付目录>/bettersky-cesium-1.1.4.tgz" --report "<验收报告路径>" --dry-run
-pnpm run publish:sdk --tarball "<交付目录>/bettersky-cesium-1.1.4.tgz" --report "<验收报告路径>"
+pnpm run publish:sdk --tarball "<交付目录>/bettersky-cesium-1.1.5.tgz" --report "<验收报告路径>" --dry-run
+pnpm run publish:sdk --tarball "<交付目录>/bettersky-cesium-1.1.5.tgz" --report "<验收报告路径>"
 ```
 
 认证和一次性验证由有权限的维护者完成，不把凭据写入脚本、文档、报告或包。预审成功不代表真实上传权限或 2FA 已经满足。
@@ -92,7 +96,7 @@ pnpm run publish:sdk --tarball "<交付目录>/bettersky-cesium-1.1.4.tgz" --rep
 npm 可能已经接收上传，但版本暂时还查不到。脚本会保存处理中回执；此时用同一包和报告核查，避免重复上传：
 
 ```bash
-pnpm run publish:sdk --tarball "<交付目录>/bettersky-cesium-1.1.4.tgz" --report "<验收报告路径>" --verify-only
+pnpm run publish:sdk --tarball "<交付目录>/bettersky-cesium-1.1.5.tgz" --report "<验收报告路径>" --verify-only
 ```
 
 发布报告绑定准确包哈希。重新构建或重新打包后，应重新验证；不能把旧报告用于新包。

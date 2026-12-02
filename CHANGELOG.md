@@ -1,5 +1,10 @@
 # Changelog
 
+## [1.1.5](https://www.npmjs.com/package/bettersky-cesium/v/1.1.5) - 2026-12-02
+
+- 安装示例默认获取当前稳定版。
+- Installation examples now use the current stable release.
+
 ## [v1.1.4](https://www.npmjs.com/package/bettersky-cesium/v/1.1.4) - 2026-12-02
 
 - 优化地面云影，平滑过渡。

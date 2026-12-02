@@ -20,23 +20,19 @@
 
 使用浏览器项目、Cesium `>=1.142.0`、WebGL 2，以及所需的浮点纹理能力、`Float16Array` 和 `structuredClone`。场景须为包含地球的三维透视场景，同页只允许一个活动实例。完整要求见[使用指南](https://github.com/iamthek/bettersky-cesium/blob/main/BetterSky.README.zh-CN.md#环境要求)。
 
-**BetterSky 1.1.4 正式版已通过 CesiumJS 1.148.0 与 three.js 0.187.0 的接入验证。**
-
 ### 1. 安装
 
-使用 CesiumJS `1.147.0` 接入时，需要 Node.js `>=22.17.0`。下方提供 npm 和 pnpm 两种安装方式。
+在已有 Cesium Viewer 的项目中安装 BetterSky：
 
 ```bash
-npm install bettersky-cesium@1.1.4 cesium@1.147.0
+npm install bettersky-cesium
 ```
 
 ```bash
-pnpm add bettersky-cesium@1.1.4 cesium@1.147.0
+pnpm add bettersky-cesium
 ```
 
-接入项目已使用兼容的 Cesium 版本时，安装 `bettersky-cesium@1.1.4` 并保留已验证的锁文件即可。BetterSky 与应用共用 Cesium，three（`>=0.160.1`）会自动安装。详见[兼容性说明](https://github.com/iamthek/bettersky-cesium/blob/main/BetterSky.README.zh-CN.md#兼容性与部署)。
-
-当前源码构建的 SDK 已于 2026-12-01 通过 three `0.160.1` 和 `0.187.0` 的 npm、pnpm 接入测试，依赖声明范围为 `>=0.160.1`。后续版本可使用[three.js 复验命令](SDK_PUBLISH_PLAN.md#复验-threejs)重新验证端点。
+BetterSky 与应用共用 Cesium，three（`>=0.160.1`）会自动安装。详见[兼容性说明](https://github.com/iamthek/bettersky-cesium/blob/main/BetterSky.README.zh-CN.md#兼容性与部署)。
 
 从 0.2.0 升级时，统一使用 `BetterSky` 具名导出，把配置快捷入口改为 `betterSkyInstance.update()`，并把资源等待改为 `betterSkyInstance.loadAssets()`。完整变更见 [1.0 迁移表](https://github.com/iamthek/bettersky-cesium/blob/main/BetterSky.README.zh-CN.md#从-020-迁移)。
 
@@ -75,7 +71,7 @@ betterSkyInstance.update({ coverage: 0.5 })
 
 ## 许可
 
-`1.1.4` 使用 [Apache License 2.0](https://github.com/iamthek/bettersky-cesium/blob/main/LICENSE)，允许按许可条款用于个人与商业项目、修改和再分发。分发 SDK 时保留许可、[NOTICE](https://github.com/iamthek/bettersky-cesium/blob/main/NOTICE) 与适用的[第三方声明](https://github.com/iamthek/bettersky-cesium/blob/main/THIRD_PARTY_NOTICES.md)。第三方材料继续遵循各自许可。
+BetterSky 使用 [Apache License 2.0](https://github.com/iamthek/bettersky-cesium/blob/main/LICENSE)，允许按许可条款用于个人与商业项目、修改和再分发。分发 SDK 时保留许可、[NOTICE](https://github.com/iamthek/bettersky-cesium/blob/main/NOTICE) 与适用的[第三方声明](https://github.com/iamthek/bettersky-cesium/blob/main/THIRD_PARTY_NOTICES.md)。第三方材料继续遵循各自许可。
 
 联系邮箱：[iamthek@qq.com](mailto:iamthek@qq.com)。
 

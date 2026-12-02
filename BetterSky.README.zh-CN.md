@@ -8,10 +8,6 @@
 
 ## 使用方式
 
-### 适用版本
-
-**BetterSky 1.1.4 正式版**改善了地面云影过渡。该版本已通过 CesiumJS 1.148.0 与 three.js 0.187.0 的接入验证。详见[更新记录](CHANGELOG.md)。
-
 ### 环境要求
 
 | 项目 | 要求 |
@@ -28,14 +24,14 @@
 
 ### 安装
 
-下方命令适用于使用 CesiumJS 1.147.0 的项目。接入项目已使用兼容的 Cesium 版本时，保留该版本并安装 BetterSky 即可。
+在已有 Cesium Viewer 的项目中安装 BetterSky：
 
 ```bash
-npm install bettersky-cesium@1.1.4 cesium@1.147.0
+npm install bettersky-cesium
 ```
 
 ```bash
-pnpm add bettersky-cesium@1.1.4 cesium@1.147.0
+pnpm add bettersky-cesium
 ```
 
 包提供 `BetterSky` 具名导出及 `dist/index.d.ts`，无需单独安装类型包。随包声明提供中文字段注释，可在编辑器中查看含义、单位、默认值和约束。
@@ -256,7 +252,7 @@ viewer.destroy() // 仅在应用也需要销毁 Viewer 时调用。
 
 ## 参数说明
 
-下列默认值对应 1.1.4 的 `BetterSky.getDefaultOptions()`。数值均须有限，`NaN` 与无穷大无效。除 `hbao.denoise` 仅构造时设置外，下列配置均支持 `update()`；场景和时间参数按各自规则生效。
+下列默认值对应  `BetterSky.getDefaultOptions()`。数值均须有限，`NaN` 与无穷大无效。除 `hbao.denoise` 仅构造时设置外，下列配置均支持 `update()`；场景和时间参数按各自规则生效。
 
 ### 通用参数
 
@@ -343,7 +339,6 @@ betterSkyInstance.update({ cloud: { hazeDensityScale: 0.000008 } }) // 切换至
 
 Haze 还受相机高度淡出后的有效云覆盖度调制：覆盖度 ≤ 0.2 时贡献为零，0.2–0.4 之间逐步增强。局部模式要求前两层中至少有一层有效且参与云影投射，单纯增加 haze 密度不能绕过这些条件。
 
-
 ### 云体降噪
 
 | 参数 | 类型 | 默认值 | 说明 |
@@ -417,7 +412,7 @@ const betterSkyInstance = new BetterSky(viewer, options)
 
 ### 兼容性与部署
 
-BetterSky 的 three 运行时依赖声明范围为 `>=0.160.1`。2026-12-01 对当前源码构建的 SDK 完成接入回归，实测端点为 `0.160.1` 和当日 npm 最新稳定版 `0.187.0`。两个端点均通过 npm、pnpm 安装、TypeScript 检查、生产构建、资源解码、WebGL 渲染、参数更新、尺寸变化和销毁重建。测试矩阵使用 Cesium `1.142.0`、engine `26.0.0`、widgets `16.0.0`。后续可使用 `verify:sdk --three latest --serve`，或指定 three 的精确版本复验。完整命令见[维护流程](SDK_PUBLISH_PLAN.md#复验-threejs)。
+BetterSky 会自动安装 three（`>=0.160.1`），兼容 three.js 0.160.1 和 0.187.0。
 
 Cesium 会分别解析 `@cesium/engine` 和 `@cesium/widgets` 两个依赖。升级时请核对应用锁文件中的实际版本。
 
@@ -426,8 +421,8 @@ Cesium 会分别解析 `@cesium/engine` 和 `@cesium/widgets` 两个依赖。升
 | `1.142.0` | `26.0.0` / `16.0.0` | 已验证可用的锁定基线。 |
 | `1.142.0` | `26.4.0` / `16.3.0` | 上游缺失导出，干净安装后即使只导入 `Cartesian2` 也可能构建失败。 |
 | `1.146.0` | `26.4.0` / `16.3.0` | 已验证组合。 |
-| `1.147.0` | `26.5.0` / `16.3.1` | BetterSky 1.1.3 支持，安装示例采用此版本。 |
-| `1.148.0` | `26.6.0` / `16.3.2` | v1.1.4 正式包通过 npm、pnpm 安装及 WebGL 验证。 |
+| `1.147.0` | `26.5.0` / `16.3.1` | 兼容。 |
+| `1.148.0` | `26.6.0` / `16.3.2` | 兼容。 |
 
 保留并提交完整锁文件。即使 Cesium 顶层版本相同，无锁安装也可能解析到不同的内部组件。不要为了掩盖上述不兼容组合，手动添加 engine/widgets 或设置 overrides；这一问题也不意味着提高 BetterSky 的 Cesium 支持下限。
 
@@ -435,7 +430,7 @@ SDK 使用 Cesium 渲染器内部接口。升级 Cesium 或 three 后，应验�
 
 仅在受支持的三维透视场景使用，切换到 2D / Columbus View 前先销毁效果；SSR 页面应在客户端挂载后初始化。屏幕空间反射与次表面散射不属于当前支持功能。保持 `systemLight: true`；`false` 仅让部分效果采用业务写入 `scene.context.uniformState.sunDirectionWC2` 的自定义太阳方向，云和云影仍跟随 Cesium 太阳。该开关不提供统一的业务光照 API。
 
-资源请求应返回实际文件，不能被单页应用的 HTML 回退覆盖。1.1.4 采用 Apache License 2.0，第三方材料遵循各自许可。升级时同步更新 JS 与 `BetterSkyAssets/` 并刷新旧缓存。对外分发 SDK 运行产物时附带 [LICENSE](LICENSE)、[NOTICE](NOTICE) 和 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)，遵循完整许可条款。
+资源请求应返回实际文件，不能被单页应用的 HTML 回退覆盖。BetterSky 采用 Apache License 2.0，第三方材料遵循各自许可。升级时同步更新 JS 与 `BetterSkyAssets/` 并刷新旧缓存。对外分发 SDK 运行产物时附带 [LICENSE](LICENSE)、[NOTICE](NOTICE) 和 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)，遵循完整许可条款。
 
 ### 常见问题
 
