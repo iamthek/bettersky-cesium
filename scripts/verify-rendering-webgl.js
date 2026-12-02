@@ -230,9 +230,49 @@ export function verifyRenderingWebGL() {
     const clearReceiver = pixel(256, 16);
     close(clearReceiver[0], 1, 1e-6, 'unoccluded receiver');
     results.push('receiverShadow:continuousEdge', 'receiverShadow:constantInteriors', 'receiverShadow:unoccluded');
+    const resolveStart = aerialSource.indexOf('float resolveGroundShadow(');
+    const resolveEnd = aerialSource.indexOf('#endif // HAS_SHADOW', resolveStart);
+    const temporalProgram = program(`
+      uniform sampler2D groundShadowHistory;
+      uniform mat4 groundShadowPreviousVP;
+      uniform float groundShadowDelta;
+      uniform float testLight;
+      vec2 out_groundShadow;
+      ${aerialSource.slice(resolveStart, resolveEnd)}
+      void main() {
+        resolveGroundShadow(testLight, vec3(0.0), 1.0);
+        out_FragColor = vec4(out_groundShadow, 0.0, 1.0);
+      }`);
+    target(1, 1);
+    const temporal = uniforms(temporalProgram, frustum);
+    const history = texture(1, 1);
+    bind(temporal, 'groundShadowHistory', history, 0);
+    temporal('groundShadowPreviousVP', 'uniformMatrix4fv', false, Matrix4.toArray(Matrix4.IDENTITY));
+    function step(previous, current, delta, depth = 0.001) {
+      gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, 1, 1, gl.RGBA, gl.FLOAT,
+        new Float32Array([previous, depth, 0, 1]));
+      temporal('groundShadowDelta', 'uniform1f', delta);
+      temporal('testLight', 'uniform1f', current);
+      return pixel()[0];
+    }
+    for (const fps of [30, 60]) {
+      for (const [start, end] of [[1, 0.3], [0.3, 1]]) {
+        let previous = start;
+        for (let frame = 1; frame <= Math.round(0.3 * fps); frame++) {
+          const value = step(previous, end, 1 / fps);
+          close(value, end + (start - end) * 0.1 ** (frame / (0.3 * fps)), 0.00001, 'shadow step response');
+          previous = value;
+        }
+      }
+      const pulse = step(1, 0.3, 1 / fps);
+      if (pulse < 0.84 || step(pulse, 1, 1 / fps) <= pulse) throw new Error('Single-frame shadow pulse');
+      results.push(`groundShadow:temporal:${fps}fps`);
+    }
+    close(step(0.3, 1, -1), 1, 0.00001, 'invalidated history');
+    close(step(0.3, 1, 1 / 60, 0.01), 1, 0.00001, 'newly visible receiver');
     return { passed: results.length, checks: ['production depth reconstruction', 'production plane normals',
       'all tone-map modes preserve native colors and black', 'depthless foreground coverage over sky',
-      'production receiver shadows have continuous edges and preserve uniform interiors'] };
+      'continuous receiver edges, frame-rate independent shadow response and history rejection'] };
   } finally {
     resources.reverse().forEach(destroy => destroy());
     gl.getExtension('WEBGL_lose_context')?.loseContext();

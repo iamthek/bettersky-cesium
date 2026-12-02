@@ -1,11 +1,15 @@
 # Changelog
 
-## [1.1.5](https://www.npmjs.com/package/bettersky-cesium/v/1.1.5) - 2026-12-02
+## 1.1.6 - 2026-12-02
+
+- 继续深度优化地面云影，现在地面的云影过渡更自然
+
+## 1.1.5 - 2026-12-02
 
 - 安装示例默认获取当前稳定版。
 - Installation examples now use the current stable release.
 
-## [v1.1.4](https://www.npmjs.com/package/bettersky-cesium/v/1.1.4) - 2026-12-02
+## v1.1.4 - 2026-12-02
 
 - 优化地面云影，平滑过渡。
 - SDK 验收脚本支持指定 three.js 版本进行兼容性检查，并验证了v0.187.0版本。
@@ -13,11 +17,11 @@
 - Cloud shadows now transition more smoothly on the ground.
 - The SDK verification script can check compatibility with a specific three.js version. Compatibility with three.js 0.187.0 has been verified.
 
-## [1.1.3](https://www.npmjs.com/package/bettersky-cesium/v/1.1.3) - 2026-11-30
+## 1.1.3- 2026-11-30
 
 - 支持 CesiumJS 1.147。安装示例采用 CesiumJS 1.147.0，该版本要求 Node.js `>=22.17.0`。
 
-## [1.1.2](https://www.npmjs.com/package/bettersky-cesium/v/1.1.2) - 2026-11-30
+## 1.1.2- 2026-11-30
 
 - 新增独立体积光最低仰角 `volumetricLight.minElevationDegrees`，默认 30°，支持在两个演示面板中实时调整。
 - 主演示在初始化场景前预加载天空资源，并支持加载失败后重试。

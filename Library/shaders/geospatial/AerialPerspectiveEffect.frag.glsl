@@ -25,6 +25,10 @@ uniform sampler2D sceneTransmittanceTexture;
 uniform bool sceneHasOit;
 uniform bool sceneOitMrt;
 layout(location = 1) out vec4 out_sceneBase;
+layout(location = 2) out vec2 out_groundShadow;
+uniform sampler2D groundShadowHistory;
+uniform mat4 groundShadowPreviousVP;
+uniform float groundShadowDelta;
 uniform sampler2D positionTexture;
 uniform vec2 resolution;
 uniform float cameraNear;
@@ -1391,6 +1395,27 @@ float groundSunlight(vec3 worldPosition, vec3 positionECEF) {
   return mix(receiverSunlight(worldPosition, distanceToTop, int(blend.y)), next, smoothstep(0.0, 1.0, blend.z));
 }
 
+// Match the visible receiver by its previous eye depth, stored in kilometres for half-float storage.
+float resolveGroundShadow(float current, vec3 worldPosition, float eyeDepth) {
+  float result = current;
+  if (groundShadowDelta >= 0.0) {
+    vec4 clip = groundShadowPreviousVP * vec4(worldPosition, 1.0);
+    if (clip.w > 0.0) {
+      vec2 uv = clip.xy / clip.w * 0.5 + 0.5;
+      if (all(greaterThanEqual(uv, vec2(0.0))) && all(lessThan(uv, vec2(1.0)))) {
+        ivec2 pixel = ivec2(uv * vec2(textureSize(groundShadowHistory, 0)));
+        vec2 previous = texelFetch(groundShadowHistory, pixel, 0).rg;
+        float expectedDepth = clip.w * 0.001;
+        if (previous.y > 0.0 && abs(previous.y - expectedDepth) <= max(0.001, 0.002 * expectedDepth)) {
+          result = mix(current, previous.x, pow(0.1, groundShadowDelta / 0.3));
+        }
+      }
+    }
+  }
+  out_groundShadow = vec2(result, eyeDepth * 0.001);
+  return result;
+}
+
 #endif // HAS_SHADOW
 #ifdef ENABLE_SNOWEFFECT
     uniform sampler2D snowCoverMaskMap;
@@ -1574,6 +1599,9 @@ void SkyMain(in vec4 inputColor, const vec2 uv, out vec4 outputColor) {
   #ifdef HAS_SHADOW
     float sunlight = cloudVisibility > 0.0 ? groundSunlight(worldPosition, positionECEF) : 1.0;
     float sunTransmittance = mix(0.3, 1.0, pow(max(sunlight, 1e-6), cloudVisibility));
+    if (cloudVisibility > 0.0) {
+      sunTransmittance = resolveGroundShadow(sunTransmittance, worldPosition, -eyePosition.z);
+    }
   #else // HAS_SHADOW
     float sunTransmittance = 1.0;
   #endif // HAS_SHADOW
@@ -1620,6 +1648,7 @@ void CloudMain(const vec4 inputColor, const vec2 uv, out vec4 outputColor) {
     // #endif // SKIP_RENDERING
 }
 void main() {
+    out_groundShadow = vec2(0.0);
     vec2 uv = v_textureCoordinates;
     vec4 color0 = texture(colorTexture, uv);
     // OIT's final alpha is not Gaussian coverage. Recover it from the pre-OIT

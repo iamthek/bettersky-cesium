@@ -358,7 +358,15 @@ export default class GeospatialPipelinePass {
         this._ssrParam = new Cartesian4(1, 0.01, 2, 0.);
         this._customDarkParam = new Cartesian4(10, 0.1, 0, 0.);
         let shadowResolutionScratch = new Cartesian2();
+        this._groundShadowIndex = 0;
+        this._groundShadowViewProjection = new Matrix4();
+        this._groundShadowCamera = new Cartesian3();
+        this._groundShadowDirection = new Cartesian3();
+        this._groundShadowUp = new Cartesian3();
         this.aerialPerspectiveUniforms = {
+            groundShadowHistory: () => this._groundShadowTextures[this._groundShadowIndex],
+            groundShadowPreviousVP: () => this._groundShadowViewProjection,
+            groundShadowDelta: () => this._groundShadowDelta,
             betterSkyLinearDepth: () => this.sceneDepth.linear,
             sceneCoverageTexture: () => getSceneCoverage(this._scene)?.color ?? this._colorTexture,
             sceneTransmittanceTexture: () => getSceneCoverage(this._scene)?.transmittance ?? this._scene.context.defaultTexture,
@@ -622,11 +630,22 @@ export default class GeospatialPipelinePass {
                 flipY: false,
             });
             this._passState.viewport = new BoundingRectangle(0, 0, this._width, this._height);
-            this._passState.framebuffer = new Framebuffer({
-                context: this._scene.context,
-                colorTextures: [this._aerialPerspectiveOutputColor, this._aerialPerspectiveSceneColor],
-                destroyAttachments: false,
-            })
+            this._groundShadowTextures = [];
+            this._groundShadowTargets = [];
+            for (let index = 0; index < 2; index++) {
+                const history = new Texture({
+                    context, width: this._width, height: this._height,
+                    pixelFormat: PixelFormat.RGBA, pixelDatatype: PixelDatatype.HALF_FLOAT,
+                    flipY: false,
+                });
+                this._groundShadowTextures.push(history);
+                this._groundShadowTargets.push(new Framebuffer({
+                    context,
+                    colorTextures: [this._aerialPerspectiveOutputColor, this._aerialPerspectiveSceneColor, history],
+                    destroyAttachments: false,
+                }));
+            }
+            this._passState.framebuffer = this._groundShadowTargets[1 - this._groundShadowIndex];
         }
         if (!this._snowCoverMaskMap && this._showSnow) {
             this._registerSnowAsset();
@@ -811,6 +830,13 @@ export default class GeospatialPipelinePass {
             depthTexture = that.sceneDepth.prepare(context, depthTexture);
             that._depthTexture = depthTexture;
             that._colorTexture = colorTexture;
+            const now = performance.now();
+            const camera = that._scene.camera;
+            const historyValid = that._groundShadowTime !== undefined && that.shadowMaterialPass._historyValid &&
+                Cartesian3.distance(camera.positionWC, that._groundShadowCamera) < 1000 &&
+                Cartesian3.dot(camera.directionWC, that._groundShadowDirection) > 0.97 &&
+                Cartesian3.dot(camera.upWC, that._groundShadowUp) > 0.97;
+            that._groundShadowDelta = historyValid ? (now - that._groundShadowTime) / 1000 : -1;
             // Fully faded clouds contribute neither color nor shadows; avoid their ray-marching cost.
             if (that.cloudVisibility > 0) {
                 that.shadowMaterialPass.execute(context, colorTexture, depthTexture, idTexture);
@@ -820,7 +846,15 @@ export default class GeospatialPipelinePass {
                     that.volumetricLightPass.execute(context, colorTexture, depthTexture, idTexture);
                 }
             }
+            const nextIndex = 1 - that._groundShadowIndex;
+            that._passState.framebuffer = that._groundShadowTargets[nextIndex];
             that._aerialPerspectiveComoman.execute(context, that._passState);
+            that._groundShadowIndex = nextIndex;
+            that._groundShadowTime = that.cloudVisibility > 0 ? now : undefined;
+            Matrix4.multiply(camera.frustum.projectionMatrix, camera.viewMatrix, that._groundShadowViewProjection);
+            Cartesian3.clone(camera.positionWC, that._groundShadowCamera);
+            Cartesian3.clone(camera.directionWC, that._groundShadowDirection);
+            Cartesian3.clone(camera.upWC, that._groundShadowUp);
             that.downsampleThresholdDrawComomand.execute(context, that._downsampleThresholdPassState);
             return originalExecute.call(renderEffect, context, colorTexture, depthTexture, idTexture);
         }
@@ -1259,14 +1293,19 @@ export default class GeospatialPipelinePass {
     }
 
     _releaseAerialRenderTarget() {
-        const framebuffer = this._passState?.framebuffer;
+        const targets = this._groundShadowTargets ?? [];
+        const histories = this._groundShadowTextures ?? [];
+        this._groundShadowTargets = undefined;
+        this._groundShadowTextures = undefined;
+        this._groundShadowTime = undefined;
         const texture = this._aerialPerspectiveOutputColor;
         const sceneTexture = this._aerialPerspectiveSceneColor;
         if (this._passState) this._passState.framebuffer = undefined;
         this._aerialPerspectiveOutputColor = undefined;
         this._aerialPerspectiveSceneColor = undefined;
         runCleanup([
-            () => framebuffer?.destroy(),
+            ...targets.map(target => () => target.destroy()),
+            ...histories.map(history => () => history.destroy()),
             () => texture?.destroy(),
             () => sceneTexture?.destroy(),
         ], "Aerial render target cleanup failed");
