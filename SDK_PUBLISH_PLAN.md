@@ -31,7 +31,7 @@ npm 和 pnpm 使用同一份 npm registry 包，不需要分开上传。
 仓库的 `pnpm test` 使用锁定的 Cesium 1.142.0。用 `--cesium` 指定精确版本，在仓库外测试新版 Cesium 的安装、类型、构建、Texture3D 和 WebGL 渲染。
 
 ```bash
-pnpm run verify:sdk --tarball "<交付目录>/bettersky-cesium-1.1.5.tgz" --cesium "$(npm view cesium@latest version --registry=https://registry.npmjs.org)" --serve
+pnpm run verify:sdk --tarball "<交付目录>/bettersky-cesium-1.1.5.tgz" --cesium 1.148.0 --serve
 ```
 
 专项结果写入以 `-cesium-<版本>.json` 结尾的文件。正式发布使用下方的完整验收命令。
@@ -59,6 +59,13 @@ TypeScript 7 的本机编译器由平台包提供，包管理器可能把该可�
 **先定稿文档，再构建、打包和发布。** npm 展示随版本发布的英文 README。构建前审阅双语 README、指南和更新记录，确认安装示例面向当前稳定版。打包后用 `tar -xOf <包路径> package/README.md` 检查安装命令，并逐字节比对包内 README 与仓库定稿。若文档需要修改，从构建步骤重新开始，重新打包、验收并记录新哈希。
 
 正式版发布预审应显示 `tag latest`。发布后核对 registry 标签、在线包内 README 及 npm 介绍页的安装命令。
+
+正式版只让 `latest` 指向当前稳定版。如果 npm 仍保留旧版本的 `next` 标签，发布成功后删除它，避免预发布入口继续指向过期版本：
+
+```bash
+npm dist-tag rm bettersky-cesium next
+npm dist-tag ls bettersky-cesium
+```
 
 1. 在根 `package.json` 更新版本，同步更新双语 README、指南与 CHANGELOG。CHANGELOG 在打包前写入最终的 npm 版本链接，发布后不再依赖额外修改。核对默认参数、公开类型、截图和文档链接。
 2. 用仓库规定的 Node.js 和 pnpm 安装锁定依赖，运行与改动有关的测试，再构建和打包。
